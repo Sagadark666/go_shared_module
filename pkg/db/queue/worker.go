@@ -2,10 +2,12 @@ package queue
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"time"
+
+	"shared-module/pkg/circuitbreaker"
+	"shared-module/pkg/logging"
 )
 
 // Processor define la función que procesa los elementos de la cola
@@ -27,6 +29,12 @@ type WorkerOptions struct {
 	RetryDelay   time.Duration   // Tiempo entre reintentos
 	PanicHandler func(error)     // Manejo de pánicos
 	Callbacks    WorkerCallbacks // Callbacks de éxito y error
+
+	// ✅ Logging configuración (opcional)
+	Logger              *logging.Logger // Logger personalizado (opcional)
+	ServiceName         string          // Nombre del servicio
+	EnableWorkerLogging bool            // Log de eventos del worker
+	EnableJobLogging    bool            // Log de jobs individuales
 }
 
 // DefaultWorkerOptions retorna opciones razonables por defecto
@@ -36,9 +44,23 @@ func DefaultWorkerOptions() *WorkerOptions {
 		RetryCount:   3,
 		RetryDelay:   500 * time.Millisecond,
 		PanicHandler: func(err error) {
-			log.Printf("⚠️ Worker panic: %v", err)
+			// ✅ Usar logging estructurado por defecto - fallback a log.Printf para compatibilidad
+			if logger := logging.DefaultLogger; logger != nil {
+				logger.Error("Worker panic in default handler", map[string]interface{}{
+					"error":     err.Error(),
+					"component": "queue-worker",
+					"handler":   "default",
+				})
+			} else {
+				log.Printf("⚠️ Worker panic: %v", err)
+			}
 		},
 		Callbacks: WorkerCallbacks{},
+
+		// ✅ Configuración de logging con variables de entorno
+		ServiceName:         getEnv("SERVICE_NAME", "unknown"),
+		EnableWorkerLogging: getEnv("QUEUE_ENABLE_WORKER_LOGGING", "true") == "true",
+		EnableJobLogging:    getEnv("QUEUE_ENABLE_JOB_LOGGING", "false") == "true",
 	}
 }
 
@@ -63,14 +85,43 @@ func (q *Queue) StartWorker(
 		options = DefaultWorkerOptions()
 	}
 
+	// ✅ Resolver logger para el worker
+	workerLogger := options.Logger
+	if workerLogger == nil {
+		workerLogger = q.logger.WithFields(map[string]interface{}{
+			"component": "queue-worker",
+		})
+	}
+
 	go func() {
+		workerID := fmt.Sprintf("worker_%d", time.Now().UnixNano())
+
+		// ✅ Log de inicio del worker
+		if options.EnableWorkerLogging {
+			workerLogger.Info("Worker started", map[string]interface{}{
+				"queue_name":    q.Name,
+				"worker_id":     workerID,
+				"poll_interval": options.PollInterval.String(),
+				"retry_count":   options.RetryCount,
+				"retry_delay":   options.RetryDelay.String(),
+			})
+		}
+
+		defer func() {
+			if options.EnableWorkerLogging {
+				workerLogger.Info("Worker stopped", map[string]interface{}{
+					"queue_name": q.Name,
+					"worker_id":  workerID,
+				})
+			}
+		}()
+
 		for {
 			select {
 			case <-ctx.Done():
-				log.Printf("🛑 Worker stopped for queue: %s", q.Name)
 				return
 			default:
-				q.processNextItem(ctx, processor, itemType, options)
+				q.processNextItem(ctx, processor, itemType, options, workerLogger, workerID)
 			}
 		}
 	}()
@@ -81,79 +132,144 @@ func (q *Queue) processNextItem(
 	processor Processor,
 	itemType interface{},
 	options *WorkerOptions,
+	workerLogger *logging.Logger,
+	workerID string,
 ) {
 	defer func() {
 		if r := recover(); r != nil {
+			panicErr := fmt.Errorf("worker panic: %v", r)
+
+			// ✅ Log detallado del panic
+			workerLogger.Error("Worker panic recovered", map[string]interface{}{
+				"queue_name":  q.Name,
+				"worker_id":   workerID,
+				"panic_value": r,
+				"error":       panicErr.Error(),
+			})
+
 			if options.PanicHandler != nil {
-				options.PanicHandler(fmt.Errorf("%v", r))
+				options.PanicHandler(panicErr)
 			}
 		}
 	}()
 
-	// Intento de obtener un elemento
+	// ✅ Verificar estado del circuit breaker antes de procesar
+	if q.circuitBreaker != nil {
+		state := q.circuitBreaker.GetState()
+		if state == circuitbreaker.StateOpen {
+			if options.EnableWorkerLogging {
+				workerLogger.Warn("Circuit breaker open, backing off", map[string]interface{}{
+					"queue_name":   q.Name,
+					"worker_id":    workerID,
+					"cb_state":     state.String(),
+					"backoff_time": (options.PollInterval * 2).String(),
+				})
+			}
+			time.Sleep(options.PollInterval * 2) // Backoff más largo cuando circuit está abierto
+			return
+		}
+	}
+
+	// ✅ Intentar dequeue
 	item := itemType // Creamos nueva instancia
+	start := time.Now()
 	hasItem, err := q.Dequeue(ctx, options.PollInterval, &item)
+	dequeueTime := time.Since(start)
+
 	if err != nil {
-		log.Printf("🚨 Queue error: %v", err)
+		// ✅ El error ya se loggeó en Dequeue, aquí solo manejamos circuit breaker
+		if q.circuitBreaker != nil {
+			state := q.circuitBreaker.GetState()
+			if state == circuitbreaker.StateOpen && options.EnableWorkerLogging {
+				workerLogger.Warn("Circuit breaker opened during dequeue", map[string]interface{}{
+					"queue_name": q.Name,
+					"worker_id":  workerID,
+					"cb_state":   state.String(),
+				})
+				time.Sleep(options.PollInterval * 2)
+				return
+			}
+		}
 		time.Sleep(options.PollInterval)
 		return
 	}
+
 	if !hasItem {
 		return // No hay elementos, reintentar
 	}
 
-	// Procesamiento con reintentos
-	for i := 0; i <= options.RetryCount; i++ {
-		err = processor(item)
-		if err == nil {
+	// ✅ Log de job encontrado
+	if options.EnableJobLogging {
+		workerLogger.Debug("Processing job started", map[string]interface{}{
+			"queue_name":       q.Name,
+			"worker_id":        workerID,
+			"job_type":         fmt.Sprintf("%T", item),
+			"dequeue_duration": dequeueTime.String(),
+		})
+	}
+
+	// ✅ Procesamiento con reintentos
+	var processingErr error
+	processingStart := time.Now()
+
+	for attempt := 0; attempt <= options.RetryCount; attempt++ {
+		attemptStart := time.Now()
+		processingErr = processor(item)
+		attemptDuration := time.Since(attemptStart)
+
+		if processingErr == nil {
+			// ✅ Éxito
+			totalDuration := time.Since(processingStart)
+
+			if options.EnableJobLogging {
+				workerLogger.Info("Job processed successfully", map[string]interface{}{
+					"queue_name":       q.Name,
+					"worker_id":        workerID,
+					"job_type":         fmt.Sprintf("%T", item),
+					"attempt":          attempt + 1,
+					"attempt_duration": attemptDuration.String(),
+					"total_duration":   totalDuration.String(),
+					"dequeue_duration": dequeueTime.String(),
+				})
+			}
+
 			if options.Callbacks.OnSuccess != nil {
 				options.Callbacks.OnSuccess(item)
 			}
 			return // Éxito
 		}
 
-		if i < options.RetryCount {
-			log.Printf("🔄 Retry %d/%d for item: %v", i+1, options.RetryCount, err)
+		// ✅ Error en intento
+		if attempt < options.RetryCount {
+			if options.EnableJobLogging {
+				workerLogger.Warn("Job processing failed, retrying", map[string]interface{}{
+					"queue_name":       q.Name,
+					"worker_id":        workerID,
+					"job_type":         fmt.Sprintf("%T", item),
+					"attempt":          attempt + 1,
+					"max_attempts":     options.RetryCount + 1,
+					"error":            processingErr.Error(),
+					"attempt_duration": attemptDuration.String(),
+					"retry_delay":      options.RetryDelay.String(),
+				})
+			}
 			time.Sleep(options.RetryDelay)
 		}
 	}
 
-	log.Printf("❌ Failed processing after %d retries: %v", options.RetryCount, err)
+	// ✅ Falló definitivamente
+	totalDuration := time.Since(processingStart)
+	workerLogger.Error("Job processing failed after all retries", map[string]interface{}{
+		"queue_name":       q.Name,
+		"worker_id":        workerID,
+		"job_type":         fmt.Sprintf("%T", item),
+		"total_attempts":   options.RetryCount + 1,
+		"final_error":      processingErr.Error(),
+		"total_duration":   totalDuration.String(),
+		"dequeue_duration": dequeueTime.String(),
+	})
+
 	if options.Callbacks.OnError != nil {
-		options.Callbacks.OnError(item, err)
+		options.Callbacks.OnError(item, processingErr)
 	}
-}
-
-// Purge elimina todos los elementos de la cola.
-func (q *Queue) Purge(ctx context.Context) error {
-	return q.client.Del(ctx, q.Name).Err()
-}
-
-// Peek obtiene hasta n elementos del frente de la cola sin eliminarlos.
-func (q *Queue) Peek(ctx context.Context, n int64, dest interface{}) error {
-	values, err := q.client.LRange(ctx, q.Name, -n, -1).Result()
-	if err != nil {
-		return err
-	}
-	slicePtr, ok := dest.(*[]interface{})
-	if !ok {
-		return fmt.Errorf("dest debe ser *[]interface{}")
-	}
-	for _, v := range values {
-		var item interface{}
-		if err := json.Unmarshal([]byte(v), &item); err != nil {
-			return err
-		}
-		*slicePtr = append(*slicePtr, item)
-	}
-	return nil
-}
-
-// Remove elimina la primera ocurrencia de un elemento igual al dado.
-func (q *Queue) Remove(ctx context.Context, item interface{}) error {
-	jsonData, err := json.Marshal(item)
-	if err != nil {
-		return fmt.Errorf("error marshaling item: %w", err)
-	}
-	return q.client.LRem(ctx, q.Name, 1, jsonData).Err()
 }

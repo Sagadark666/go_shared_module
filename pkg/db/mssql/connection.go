@@ -13,6 +13,19 @@ import (
 // Connect establece la conexión a la base de datos
 // Connect establece la conexión para un nombre de conexión específico
 func (m *DBManager) Connect(ctx context.Context, connectionName string) error {
+	// Get circuit breaker for this connection
+	cb := m.getOrCreateCircuitBreaker(connectionName)
+
+	// Execute connection with circuit breaker protection
+	_, err := cb.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
+		return nil, m.doConnect(ctx, connectionName)
+	})
+
+	return err
+}
+
+// doConnect performs the actual database connection
+func (m *DBManager) doConnect(ctx context.Context, connectionName string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 

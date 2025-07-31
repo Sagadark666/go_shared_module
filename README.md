@@ -6,6 +6,7 @@
   <img src="https://img.shields.io/badge/Go-1.22+-00ADD8?logo=go" alt="Go version">
   <img src="https://img.shields.io/badge/Status-Active-brightgreen">
   <img src="https://img.shields.io/badge/License-MIT-blue.svg">
+  <img src="https://img.shields.io/badge/Circuit%20Breaker-Enabled-orange">
 </p>
 
 ---
@@ -14,6 +15,7 @@
 
 Welcome to the **Shared Module**! This repository provides robust, reusable, and well-tested building blocks for Go microservices, including:
 
+- **🔌 Circuit Breaker Protection**: Automatic fault tolerance for all components
 - Database connectors (MSSQL, Redis)
 - Queue/worker abstractions
 - HTTP client/server helpers
@@ -21,6 +23,30 @@ Welcome to the **Shared Module**! This repository provides robust, reusable, and
 - Logging utilities
 
 Our goal: **Empower your microservices with clean, idiomatic, and production-ready Go code.**
+
+---
+
+## 🛡️ NEW: Circuit Breaker Protection
+
+**All shared module components now include transparent circuit breaker protection!**
+
+- ✅ **Zero Breaking Changes**: Your existing code continues to work unchanged
+- ✅ **Automatic Fault Tolerance**: Protection against cascading failures
+- ✅ **Fail Fast**: Quick response when services are down
+- ✅ **Auto Recovery**: Automatic restoration when services recover
+
+[📖 Read the full Circuit Breaker documentation](./CIRCUIT_BREAKER.md)
+
+### Quick Demo
+
+```bash
+# Run the circuit breaker demo
+cd shared_module
+go run ./examples/circuit_breaker_demo.go
+
+# Or use the script
+./scripts/run_circuit_breaker_demo.bat
+```
 
 ---
 

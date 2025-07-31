@@ -2,7 +2,10 @@ package mssql
 
 import (
 	"database/sql"
+	"shared-module/pkg/circuitbreaker"
+	"shared-module/pkg/logging"
 	"sync"
+	"time"
 )
 
 // DBConfig contiene la configuración de conexión
@@ -12,11 +15,31 @@ type DBConfig struct {
 	User     string
 	Password string
 	Port     int
+
+	// ✅ NUEVO: Configuración de logging (opcional)
+	Logger                 *logging.Logger `optional:"true"`
+	ServiceName            string          `default:"unknown"`
+	ComponentName          string          `default:"database"`
+	EnableQueryLogging     bool            `default:"false"`
+	EnableSlowQueryLogging bool            `default:"true"`
+	SlowQueryThreshold     time.Duration   `default:"1s"`
+}
+
+// ManagerConfig contiene la configuración para el manager global
+type ManagerConfig struct {
+	Logger        *logging.Logger `optional:"true"`
+	ServiceName   string          `default:"unknown"`
+	ComponentName string          `default:"db-manager"`
 }
 
 // DBManager maneja la conexión a la base de datos
 type DBManager struct {
-	connections map[string]*sql.DB
-	configs     map[string]*DBConfig
-	mu          sync.RWMutex
+	connections     map[string]*sql.DB
+	configs         map[string]*DBConfig
+	circuitBreakers map[string]*circuitbreaker.Breaker
+	loggers         map[string]*logging.Logger // ✅ NUEVO: Logger por conexión
+	mu              sync.RWMutex
+
+	// ✅ NUEVO: Logger global del manager
+	logger *logging.Logger
 }
