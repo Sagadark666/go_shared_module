@@ -1,7 +1,23 @@
+// Package redis proporciona una interfaz global para operaciones básicas y avanzadas con Redis,
+// incluyendo integración con circuit breaker y logging estructurado.
+//
+// ⚠️ Nota: Para nuevos desarrollos, se recomienda utilizar el "cache service" para manejar la inyección de dependencias
+// y evitar el uso de variables globales. Este paquete se mantiene principalmente para compatibilidad retroactiva.
+//
+// Funcionalidades principales:
+//   - Inicialización configurable de la conexión Redis.
+//   - Circuit breaker integrado para resiliencia.
+//   - Logging detallado de operaciones y errores.
+//   - Operaciones genéricas: Set, Get, Delete, SetJSON, GetJSON.
+//   - Operaciones específicas para caché de validaciones.
+//
+// Uso recomendado: Migrar a un servicio de caché desacoplado para facilitar pruebas, escalabilidad y mantenimiento.
 package redis
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"os"
 	"shared-module/pkg/circuitbreaker"
 	"shared-module/pkg/logging"
@@ -31,6 +47,8 @@ type Config struct {
 	EnableSlowOperationLogging bool            `default:"true"`
 	SlowOperationThreshold     time.Duration   `default:"100ms"`
 }
+
+// ✅ ===== GLOBAL SERVICE  =====
 
 // ✅ Init mantenido para backward compatibility
 func Init() error {
@@ -171,4 +189,112 @@ func GetConfig() *Config {
 // ✅ GetLogger devuelve el logger actual (útil para testing)
 func GetLogger() *logging.Logger {
 	return logger
+}
+
+// ✅ ===== FUNCIONES GLOBALES (BACKWARD COMPATIBILITY) =====
+
+// Set guarda cualquier valor con expiración automática
+func Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
+	return executeRedisOperation(ctx, "SET", key, func() error {
+		if circuitBreaker == nil {
+			return Client.Set(ctx, key, value, expiration).Err()
+		}
+
+		_, err := circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
+			return nil, Client.Set(ctx, key, value, expiration).Err()
+		})
+		return err
+	})
+}
+
+// Get obtiene un valor como string
+func Get(ctx context.Context, key string) (string, error) {
+	var result string
+	err := executeRedisOperation(ctx, "GET", key, func() error {
+		var operationError error
+		if circuitBreaker == nil {
+			result, operationError = Client.Get(ctx, key).Result()
+			return operationError
+		}
+
+		res, operationError := circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
+			return Client.Get(ctx, key).Result()
+		})
+
+		if operationError != nil {
+			return operationError
+		}
+
+		result = res.(string)
+		return nil
+	})
+
+	return result, err
+}
+
+// SetJSON guarda cualquier estructura como JSON
+func SetJSON(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
+	return executeRedisOperation(ctx, "SET_JSON", key, func() error {
+		jsonData, err := json.Marshal(value)
+		if err != nil {
+			return fmt.Errorf("error marshaling JSON: %w", err)
+		}
+		return Set(ctx, key, jsonData, expiration)
+	})
+}
+
+// GetJSON obtiene y decodifica JSON a una estructura
+func GetJSON(ctx context.Context, key string, dest interface{}) error {
+	return executeRedisOperation(ctx, "GET_JSON", key, func() error {
+		jsonData, err := Get(ctx, key)
+		if err != nil {
+			return fmt.Errorf("error getting key: %w", err)
+		}
+		return json.Unmarshal([]byte(jsonData), dest)
+	})
+}
+
+// Delete elimina una o más claves
+func Delete(ctx context.Context, keys ...string) error {
+	keyStr := fmt.Sprintf("%v", keys)
+	if len(keys) == 1 {
+		keyStr = keys[0]
+	}
+
+	return executeRedisOperation(ctx, "DELETE", keyStr, func() error {
+		if circuitBreaker == nil {
+			return Client.Del(ctx, keys...).Err()
+		}
+
+		_, err := circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
+			return nil, Client.Del(ctx, keys...).Err()
+		})
+		return err
+	})
+}
+
+// ✅ ===== OPERACIONES ESPECÍFICAS =====
+
+// GetValidationCache - Operación específica para tu caso de uso
+func GetValidationCache(ctx context.Context, service string, jobID int, dest interface{}) error {
+	key := fmt.Sprintf("%s_cache_id_%d", service, jobID)
+	return executeRedisOperation(ctx, "GET_VALIDATION_CACHE", key, func() error {
+		return GetJSON(ctx, key, dest)
+	})
+}
+
+// SetValidationCache - Operación específica para tu caso de uso
+func SetValidationCache(ctx context.Context, service string, jobID int, value interface{}, expiration time.Duration) error {
+	key := fmt.Sprintf("%s_cache_id_%d", service, jobID)
+	return executeRedisOperation(ctx, "SET_VALIDATION_CACHE", key, func() error {
+		return SetJSON(ctx, key, value, expiration)
+	})
+}
+
+// DeleteValidationCache - Operación específica para tu caso de uso
+func DeleteValidationCache(ctx context.Context, service string, jobID int) error {
+	key := fmt.Sprintf("%s_cache_id_%d", service, jobID)
+	return executeRedisOperation(ctx, "DELETE_VALIDATION_CACHE", key, func() error {
+		return Delete(ctx, key)
+	})
 }

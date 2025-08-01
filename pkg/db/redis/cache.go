@@ -11,125 +11,33 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// ✅ ===== FUNCIONES GLOBALES (BACKWARD COMPATIBILITY) =====
-
-// Set guarda cualquier valor con expiración automática
-func Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
-	return executeRedisOperation(ctx, "SET", key, func() error {
-		if circuitBreaker == nil {
-			return Client.Set(ctx, key, value, expiration).Err()
-		}
-
-		_, err := circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
-			return nil, Client.Set(ctx, key, value, expiration).Err()
-		})
-		return err
-	})
-}
-
-// Get obtiene un valor como string
-func Get(ctx context.Context, key string) (string, error) {
-	var result string
-	err := executeRedisOperation(ctx, "GET", key, func() error {
-		var operationError error
-		if circuitBreaker == nil {
-			result, operationError = Client.Get(ctx, key).Result()
-			return operationError
-		}
-
-		res, operationError := circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
-			return Client.Get(ctx, key).Result()
-		})
-
-		if operationError != nil {
-			return operationError
-		}
-
-		result = res.(string)
-		return nil
-	})
-
-	return result, err
-}
-
-// SetJSON guarda cualquier estructura como JSON
-func SetJSON(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
-	return executeRedisOperation(ctx, "SET_JSON", key, func() error {
-		jsonData, err := json.Marshal(value)
-		if err != nil {
-			return fmt.Errorf("error marshaling JSON: %w", err)
-		}
-		return Set(ctx, key, jsonData, expiration)
-	})
-}
-
-// GetJSON obtiene y decodifica JSON a una estructura
-func GetJSON(ctx context.Context, key string, dest interface{}) error {
-	return executeRedisOperation(ctx, "GET_JSON", key, func() error {
-		jsonData, err := Get(ctx, key)
-		if err != nil {
-			return fmt.Errorf("error getting key: %w", err)
-		}
-		return json.Unmarshal([]byte(jsonData), dest)
-	})
-}
-
-// Delete elimina una o más claves
-func Delete(ctx context.Context, keys ...string) error {
-	keyStr := fmt.Sprintf("%v", keys)
-	if len(keys) == 1 {
-		keyStr = keys[0]
-	}
-
-	return executeRedisOperation(ctx, "DELETE", keyStr, func() error {
-		if circuitBreaker == nil {
-			return Client.Del(ctx, keys...).Err()
-		}
-
-		_, err := circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
-			return nil, Client.Del(ctx, keys...).Err()
-		})
-		return err
-	})
-}
-
-// ✅ ===== OPERACIONES ESPECÍFICAS =====
-
-// GetValidationCache - Operación específica para tu caso de uso
-func GetValidationCache(ctx context.Context, service string, jobID int, dest interface{}) error {
-	key := fmt.Sprintf("%s_cache_id_%d", service, jobID)
-	return executeRedisOperation(ctx, "GET_VALIDATION_CACHE", key, func() error {
-		return GetJSON(ctx, key, dest)
-	})
-}
-
-// SetValidationCache - Operación específica para tu caso de uso
-func SetValidationCache(ctx context.Context, service string, jobID int, value interface{}, expiration time.Duration) error {
-	key := fmt.Sprintf("%s_cache_id_%d", service, jobID)
-	return executeRedisOperation(ctx, "SET_VALIDATION_CACHE", key, func() error {
-		return SetJSON(ctx, key, value, expiration)
-	})
-}
-
-// DeleteValidationCache - Operación específica para tu caso de uso
-func DeleteValidationCache(ctx context.Context, service string, jobID int) error {
-	key := fmt.Sprintf("%s_cache_id_%d", service, jobID)
-	return executeRedisOperation(ctx, "DELETE_VALIDATION_CACHE", key, func() error {
-		return Delete(ctx, key)
-	})
-}
-
 // ✅ ===== CACHE SERVICE (PARA DEPENDENCY INJECTION) =====
 
-// CacheService para uso con dependency injection
+// ✅ CacheService SIN variables globales
 type CacheService struct {
-	client         *redis.Client
-	circuitBreaker *circuitbreaker.Breaker
-	logger         *logging.Logger
-	config         *CacheConfig
+	client         *redis.Client           // ✅ Cliente específico por instancia
+	circuitBreaker *circuitbreaker.Breaker // ✅ CB específico por instancia
+	logger         *logging.Logger         // ✅ Logger inyectado
+	config         *CacheConfig            // ✅ Config específica
 }
 
+// ✅ Configuración completa con dependencias
 type CacheConfig struct {
+	// ✅ Configuración Redis específica
+	RedisAddr     string `default:"localhost:6379"`
+	RedisPassword string `optional:"true"`
+	RedisDB       int    `default:"0"`
+	PoolSize      int    `default:"10"`
+
+	// ✅ Circuit Breaker específico
+	CircuitBreakerMaxFailures  int           `default:"5"`
+	CircuitBreakerTimeout      time.Duration `default:"30s"`
+	CircuitBreakerResetTimeout time.Duration `default:"1m"`
+	MaxRequests                uint32        `default:"10"`
+	Interval                   time.Duration `default:"10s"`
+	Timeout                    time.Duration `default:"5s"`
+
+	// ✅ Logging específico
 	Logger                     *logging.Logger `optional:"true"`
 	ServiceName                string          `default:"unknown"`
 	ComponentName              string          `default:"redis-cache"`
@@ -138,10 +46,16 @@ type CacheConfig struct {
 	SlowOperationThreshold     time.Duration   `default:"100ms"`
 }
 
-// NewCacheService crea un nuevo servicio de cache con configuración específica
+// ✅ Constructor REAL con DI
 func NewCacheService(cfg *CacheConfig) *CacheService {
 	if cfg == nil {
 		cfg = &CacheConfig{
+			RedisAddr:                  "localhost:6379",
+			RedisDB:                    0,
+			PoolSize:                   10,
+			MaxRequests:                10,
+			Interval:                   10 * time.Second,
+			Timeout:                    5 * time.Second,
 			ServiceName:                "unknown",
 			ComponentName:              "redis-cache",
 			EnableOperationLogging:     false,
@@ -150,13 +64,32 @@ func NewCacheService(cfg *CacheConfig) *CacheService {
 		}
 	}
 
+	// ✅ Crear cliente Redis específico para esta instancia
+	redisClient := redis.NewClient(&redis.Options{
+		Addr:     cfg.RedisAddr,
+		Password: cfg.RedisPassword,
+		DB:       cfg.RedisDB,
+		PoolSize: cfg.PoolSize,
+	})
+
+	// ✅ Crear circuit breaker específico para esta instancia
+	cbConfig := &circuitbreaker.Config{
+		Name:            "redis",
+		MaxFailures:     cfg.CircuitBreakerMaxFailures,
+		Timeout:         cfg.CircuitBreakerTimeout,
+		ResetTimeout:    cfg.CircuitBreakerResetTimeout,
+		MaxTestRequests: 3,
+	}
+	cb := circuitbreaker.New(cbConfig)
+
+	// ✅ Resolver logger
 	serviceLogger := resolveServiceLogger(cfg)
 
 	return &CacheService{
-		client:         Client,         // Usar cliente global
-		circuitBreaker: circuitBreaker, // Usar CB global
-		logger:         serviceLogger,
-		config:         cfg,
+		client:         redisClient,   // ✅ Cliente específico
+		circuitBreaker: cb,            // ✅ CB específico
+		logger:         serviceLogger, // ✅ Logger inyectado
+		config:         cfg,           // ✅ Config específica
 	}
 }
 
