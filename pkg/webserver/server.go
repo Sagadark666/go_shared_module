@@ -15,7 +15,7 @@ type HandlerFunc func(ctx *Context)
 
 // Server representa el servidor HTTP
 type Server struct {
-	config        Config
+	config        *Config
 	logger        *logging.Logger
 	router        *Router
 	httpServer    *http.Server
@@ -23,16 +23,16 @@ type Server struct {
 }
 
 // New crea una nueva instancia del servidor
-func New(config Config, logger *logging.Logger) *Server {
-	if logger == nil {
-		logger = logging.DefaultLogger
+func New(config *Config) *Server {
+	if config.Logger == nil {
+		config.Logger = logging.DefaultLogger
 	}
 
 	router := NewRouter()
 
 	return &Server{
 		config: config,
-		logger: logger.WithFields(map[string]interface{}{"module": "webserver"}),
+		logger: config.Logger.WithFields(map[string]interface{}{"module": "webserver"}),
 		router: router,
 	}
 }

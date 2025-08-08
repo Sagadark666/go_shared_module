@@ -1,6 +1,7 @@
 package webserver
 
 import (
+	"shared-module/pkg/logging"
 	"time"
 )
 
@@ -15,4 +16,5 @@ type Config struct {
 	CORSOrigins     []string      `json:"cors_origins" env:"SERVER_CORS_ORIGINS" default:"*"`
 	TrustedProxies  []string      `json:"trusted_proxies" env:"SERVER_TRUSTED_PROXIES"`
 	LogRequests     bool          `json:"log_requests" env:"SERVER_LOG_REQUESTS" default:"true"`
+	Logger          *logging.Logger
 }

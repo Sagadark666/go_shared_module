@@ -1,8 +1,12 @@
 package config
 
 import (
+	"bufio"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -10,52 +14,203 @@ import (
 type ConfigLoader interface {
 	LoadBase() (*BaseConfig, error)
 	Validate(config interface{}) error
+	LoadEnvFile(filename string) error
 }
 
 // ✅ DefaultConfigLoader implementación estándar
-type DefaultConfigLoader struct{}
-
-func NewDefaultConfigLoader() *DefaultConfigLoader {
-	return &DefaultConfigLoader{}
+type DefaultConfigLoader struct {
+	envLoaded bool
+	envFile   string
 }
 
-// ✅ LoadBase carga la configuración base común
+func NewDefaultConfigLoader() *DefaultConfigLoader {
+	return &DefaultConfigLoader{
+		envLoaded: false,
+		envFile:   ".env",
+	}
+}
+
+// ✅ LoadEnvFile carga variables desde archivo .env
+func (l *DefaultConfigLoader) LoadEnvFile(filename string) error {
+	if l.envLoaded {
+		return nil // Ya cargado
+	}
+
+	// ✅ Buscar archivo en múltiples ubicaciones
+	possiblePaths := []string{
+		filename,                          // Directorio actual
+		filepath.Join(".", filename),      // Explícitamente directorio actual
+		filepath.Join("..", filename),     // Directorio padre
+		filepath.Join("../..", filename),  // Dos niveles arriba
+		filepath.Join("config", filename), // Subdirectorio config
+	}
+
+	var envPath string
+	var found bool
+
+	for _, path := range possiblePaths {
+		if _, err := os.Stat(path); err == nil {
+			envPath = path
+			found = true
+			break
+		}
+	}
+
+	if !found {
+		// ✅ No es error si no existe .env (Kubernetes usa secrets)
+		fmt.Printf("ℹ️  Archivo %s no encontrado, usando solo variables de entorno\n", filename)
+		l.envLoaded = true
+		return nil
+	}
+
+	file, err := os.Open(envPath)
+	if err != nil {
+		return fmt.Errorf("error abriendo archivo %s: %w", envPath, err)
+	}
+	defer file.Close()
+
+	fmt.Printf("✅ Cargando configuración desde: %s\n", envPath)
+
+	scanner := bufio.NewScanner(file)
+	lineNumber := 0
+
+	for scanner.Scan() {
+		lineNumber++
+		line := strings.TrimSpace(scanner.Text())
+
+		// ✅ Saltar líneas vacías y comentarios
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+
+		// ✅ Parsear KEY=VALUE
+		parts := strings.SplitN(line, "=", 2)
+		if len(parts) != 2 {
+			fmt.Printf("⚠️  Línea %d inválida en %s: %s\n", lineNumber, envPath, line)
+			continue
+		}
+
+		key := strings.TrimSpace(parts[0])
+		value := strings.TrimSpace(parts[1])
+
+		// ✅ Remover comillas si existen
+		value = strings.Trim(value, `"'`)
+
+		// ✅ Solo establecer si NO existe como variable de entorno
+		// Esto da prioridad a variables de entorno (Kubernetes)
+		if _, exists := os.LookupEnv(key); !exists {
+			os.Setenv(key, value)
+			fmt.Printf("📝 Cargada: %s\n", key)
+		} else {
+			fmt.Printf("♻️  Sobrescrita por env: %s\n", key)
+		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("error leyendo archivo %s: %w", envPath, err)
+	}
+
+	l.envLoaded = true
+	fmt.Printf("✅ Configuración cargada exitosamente desde %s\n", envPath)
+	return nil
+}
+
+// ✅ logLoadedConfig muestra la configuración cargada (sin credentials)
+func (l *DefaultConfigLoader) logLoadedConfig(cfg *BaseConfig) {
+	fmt.Printf("\n📋 === CONFIGURACIÓN CARGADA ===\n")
+	fmt.Printf("🌍 Entorno: %s\n", cfg.Environment)
+	fmt.Printf("🚀 Puerto: %s\n", cfg.Port)
+	fmt.Printf("📊 Log Level: %s\n", cfg.LogLevel)
+	fmt.Printf("📦 Servicio: %s\n", cfg.ServiceName)
+	fmt.Printf("\n💾 Base de Datos:\n")
+	fmt.Printf("  Host: %s:%d\n", cfg.Database.Host, cfg.Database.Port)
+	fmt.Printf("  DB: %s\n", cfg.Database.Name)
+	fmt.Printf("  User: %s\n", cfg.Database.User)
+	fmt.Printf("  Password: %s\n", maskPassword(cfg.Database.Password))
+	fmt.Printf("\n🗄️  Redis:\n")
+	fmt.Printf("  Address: %s\n", cfg.Redis.Address)
+	fmt.Printf("  DB: %d\n", cfg.Redis.Database)
+	fmt.Printf("  Pool Size: %d\n", cfg.Redis.PoolSize)
+	fmt.Printf("\n⚙️  Resolution Factory:\n")
+	fmt.Printf("  Interval: %v\n", cfg.Resolution.FactoryInterval)
+	fmt.Printf("  Batch Size: %d\n", cfg.Resolution.BatchSize)
+	fmt.Printf("  Max Retries: %d\n", cfg.Resolution.MaxRetries)
+	fmt.Printf("\n🌐 HTTP Client:\n")
+	fmt.Printf("  Timeout: %v\n", cfg.HTTPClient.RequestTimeout)
+	fmt.Printf("  Max Retries: %d\n", cfg.HTTPClient.MaxRetries)
+	fmt.Printf("  Circuit Breaker: %t\n", cfg.HTTPClient.CircuitBreakerEnabled)
+	fmt.Printf("================================\n\n")
+}
+
+// ✅ Helper para enmascarar passwords en logs
+func maskPassword(password string) string {
+	if password == "" {
+		return "[NO SET]"
+	}
+	if len(password) <= 3 {
+		return "[SET]"
+	}
+	return password[:2] + strings.Repeat("*", len(password)-2)
+}
+
+// ✅ LoadBase carga la configuración con prioridad: ENV > .env > defaults
 func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
+	// ✅ 1. Cargar archivo .env primero (si existe)
+	if err := l.LoadEnvFile(l.envFile); err != nil {
+		return nil, fmt.Errorf("error cargando archivo .env: %w", err)
+	}
+
+	// ✅ 2. Detectar entorno de ejecución
+	environment := GetEnv("ENVIRONMENT", "development")
+	fmt.Printf("🌍 Entorno detectado: %s\n", environment)
+
+	// ✅ 3. Cargar configuración específica por entorno
+	if environment == "development" {
+		if err := l.LoadEnvFile(".env.development"); err == nil {
+			fmt.Printf("✅ Configuración de desarrollo cargada\n")
+		}
+	} else if environment == "production" {
+		if err := l.LoadEnvFile(".env.production"); err == nil {
+			fmt.Printf("✅ Configuración de producción cargada\n")
+		}
+	}
+
+	// ✅ 4. Construir configuración final
 	cfg := &BaseConfig{
-		Environment: getEnv("ENVIRONMENT", "development"),
-		Port:        getEnv("PORT", "8080"),
-		LogLevel:    getEnv("LOG_LEVEL", "info"),
-		ServiceName: getEnv("SERVICE_NAME", "generalService"),
+		Environment: environment,
+		Port:        GetEnv("PORT", "8080"),
+		LogLevel:    GetEnv("LOG_LEVEL", "info"),
+		ServiceName: GetEnv("SERVICE_NAME", "orchestrator-resolution"),
 
 		Database: DatabaseConfig{
-			Host:     getEnv("DB_HOST", "localhost"),
-			Port:     getEnvInt("DB_PORT", 1433),
-			Name:     getEnv("DB_NAME", "orchestrator_db"),
-			User:     getEnv("DB_USER", "sa"),
-			Password: getEnv("DB_PASSWORD", ""),
+			Host:     GetEnv("DB_HOST", "localhost"),
+			Port:     GetEnvInt("DB_PORT", 1433),
+			Name:     GetEnv("DB_NAME", "orchestrator_db"),
+			User:     GetEnv("DB_USER", "sa"),
+			Password: GetEnv("DB_PASSWORD", ""),
 		},
 
 		Redis: RedisConfig{
-			Host:     getEnv("REDIS_HOST", "localhost"),
-			Port:     getEnvInt("REDIS_PORT", 6379),
-			Address:  getEnv("REDIS_HOST", "localhost") + ":" + strconv.Itoa(getEnvInt("REDIS_PORT", 6379)),
-			Password: getEnv("REDIS_PASSWORD", ""),
-			Database: getEnvInt("REDIS_DB", 0),
-			PoolSize: getEnvInt("REDIS_POOL_SIZE", 1000),
+			Host:     GetEnv("REDIS_HOST", "localhost"),
+			Port:     GetEnvInt("REDIS_PORT", 6379),
+			Address:  GetEnv("REDIS_HOST", "localhost") + ":" + strconv.Itoa(GetEnvInt("REDIS_PORT", 6379)),
+			Password: GetEnv("REDIS_PASSWORD", ""),
+			Database: GetEnvInt("REDIS_DB", 0),
+			PoolSize: GetEnvInt("REDIS_POOL_SIZE", 1000),
 		},
 
 		Queue: QueueConfig{
-			Host:     getEnv("QUEUE_HOST", "localhost"),
-			Port:     getEnvInt("QUEUE_PORT", 5672),
-			User:     getEnv("QUEUE_USER", "guest"),
-			Password: getEnv("QUEUE_PASSWORD", "guest"),
+			Host:     GetEnv("QUEUE_HOST", "localhost"),
+			Port:     GetEnvInt("QUEUE_PORT", 5672),
+			User:     GetEnv("QUEUE_USER", "guest"),
+			Password: GetEnv("QUEUE_PASSWORD", "guest"),
 		},
 
 		Resolution: ResolutionConfig{
-			FactoryInterval: time.Duration(getEnvInt("RESOLUTION_FACTORY_INTERVAL_SECONDS", 5)) * time.Second,
-			BatchSize:       getEnvInt("RESOLUTION_BATCH_SIZE", 10),
-			MaxRetries:      getEnvInt("RESOLUTION_MAX_RETRIES", 3),
-			TimeoutSeconds:  getEnvInt("RESOLUTION_TIMEOUT_SECONDS", 30),
+			FactoryInterval: time.Duration(GetEnvInt("RESOLUTION_FACTORY_INTERVAL_SECONDS", 5)) * time.Second,
+			BatchSize:       GetEnvInt("RESOLUTION_BATCH_SIZE", 10),
+			MaxRetries:      GetEnvInt("RESOLUTION_MAX_RETRIES", 3),
+			TimeoutSeconds:  GetEnvInt("RESOLUTION_TIMEOUT_SECONDS", 30),
 		},
 
 		HTTPClient: HTTPClientConfig{
@@ -80,6 +235,9 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 		},
 	}
 
+	// ✅ 5. Log de configuración cargada (sin passwords)
+	l.logLoadedConfig(cfg)
+
 	return cfg, nil
 }
 
@@ -90,8 +248,14 @@ func (l *DefaultConfigLoader) Validate(config interface{}) error {
 		return fmt.Errorf("config must be *BaseConfig")
 	}
 
-	if cfg.Database.Password == "" && cfg.Environment == "production" {
-		return fmt.Errorf("DB_PASSWORD es requerido en producción")
+	// ✅ Validaciones críticas por entorno
+	if cfg.Environment == "production" {
+		if cfg.Database.Password == "" {
+			return fmt.Errorf("DB_PASSWORD es requerido en producción")
+		}
+		if cfg.Redis.Password == "" && cfg.Redis.Host != "localhost" {
+			fmt.Printf("⚠️  REDIS_PASSWORD no configurado en producción\n")
+		}
 	}
 
 	if cfg.Port == "" {
@@ -111,5 +275,10 @@ func (l *DefaultConfigLoader) Validate(config interface{}) error {
 		return fmt.Errorf("HTTP_REQUEST_TIMEOUT_SECONDS no debe exceder 5 minutos")
 	}
 
+	if cfg.Resolution.FactoryInterval < 1*time.Second {
+		return fmt.Errorf("RESOLUTION_FACTORY_INTERVAL_SECONDS debe ser al menos 1 segundo")
+	}
+
+	fmt.Printf("✅ Configuración validada exitosamente\n")
 	return nil
 }

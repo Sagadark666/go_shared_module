@@ -60,6 +60,24 @@ type Telefono struct {
 	Numero      int `json:"numero"`
 }
 
+type NullTelefono struct {
+	Id_telefono *int
+	Indicativo  *int
+	Numero      *int
+}
+
+func (tel *NullTelefono) Telefono() Telefono {
+	return Telefono{
+		Id_telefono: *tel.Id_telefono,
+		Indicativo:  *tel.Indicativo,
+		Numero:      *tel.Numero,
+	}
+}
+
+func (tel *NullTelefono) Valid() bool {
+	return tel.Id_telefono != nil
+}
+
 type Ubicacion struct {
 	Id_ubicacion int        `json:"id_ubicacion"`
 	Email        *string    `json:"email,omitempty"`
@@ -100,9 +118,19 @@ type Accesory struct {
 }
 
 type Record struct {
+	// SOLICITUD.expediente
 	Id_expediente    int     `json:"id_expediente"`
 	Expediente_orfeo *string `json:"expediente_orfeo,omitempty"`
 	Expediente_sit   *int    `json:"expediente_sit,omitempty"`
+}
+
+type Tracker struct {
+	// ORFEO.radicados
+	Id_radicado    int
+	Expediente_id  int
+	Tipo           int
+	Radicado       *int
+	Fecha_creacion *time.Time
 }
 
 type Request struct {

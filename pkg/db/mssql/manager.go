@@ -105,9 +105,6 @@ func (m *DBManager) resolveLogger(config *DBConfig) *logging.Logger {
 
 // getLogger obtiene el logger para una conexión específica
 func (m *DBManager) getLogger(connectionName string) *logging.Logger {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-
 	if logger, exists := m.loggers[connectionName]; exists {
 		return logger
 	}
@@ -196,7 +193,8 @@ func (m *DBManager) QueryContext(ctx context.Context, connectionName, query stri
 		if err != nil {
 			return nil, err
 		}
-		return db.QueryContext(ctx, query, args...)
+		// return db.QueryContext(ctx, query, args...)
+		return db.Query(query, args...)
 	})
 
 	duration := time.Since(startTime)
@@ -345,4 +343,25 @@ func (m *DBManager) PrepareContext(ctx context.Context, connectionName, query st
 	}
 
 	return result.(*sql.Stmt), nil
+}
+
+// ✅ Agregar estas funciones públicas al manager.go
+
+// GetLogger devuelve el logger global del DBManager
+func (m *DBManager) GetLogger() *logging.Logger {
+	return m.logger
+}
+
+// GetConnectionLogger devuelve el logger específico para una conexión
+func (m *DBManager) GetConnectionLogger(connectionName string) *logging.Logger {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	if logger, exists := m.loggers[connectionName]; exists {
+		return logger
+	}
+
+	// Si no existe logger específico para la conexión, retornar nil
+	// El código que llama decidirá qué hacer (usar logger global o default)
+	return nil
 }
