@@ -14,6 +14,27 @@ type BaseConfig struct {
 	Resolution  ResolutionConfig `json:"resolution"`
 	ServiceName string           `json:"service_name"`
 	HTTPClient  HTTPClientConfig `json:"http_client"`
+	API         APIConfig        `json:"api"`
+}
+
+type APIConfig struct {
+	Port     int         `json:"port"`
+	Versions []string    `json:"versions"`
+	CORS     *CORSConfig `json:"cors"` // Nuevo
+}
+
+type CORSConfig struct {
+	Enabled        bool     `json:"enabled"`
+	AllowAll       bool     `json:"allow_all"`
+	AllowedOrigins []string `json:"allowed_origins"`
+	AllowedMethods string   `json:"allowed_methods"` // Ej: "GET, POST, PUT, DELETE, OPTIONS"
+	AllowedHeaders string   `json:"allowed_headers"` // Ej: "Content-Type, Authorization"
+	MaxAge         string   `json:"max_age"`         // Ej: "86400"
+}
+
+type AuthConfig struct {
+	Enabled bool   `json:"enabled"`
+	Secret  string `json:"secret"`
 }
 
 type DatabaseConfig struct {
@@ -34,10 +55,10 @@ type RedisConfig struct {
 }
 
 type QueueConfig struct {
-	Host     string `json:"host"`
-	Port     int    `json:"port"`
-	User     string `json:"user"`
-	Password string `json:"password"`
+	Name                  string `json:"name"`
+	DetailedLogging       string `json:"detailed_logging"`
+	ErrorLogging          string `json:"error_logging"`
+	CircuitBreakerLogging string `json:"circuit_breaker_logging"`
 }
 
 type ResolutionConfig struct {

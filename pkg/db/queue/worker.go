@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	sharedConfig "shared-module/pkg/config"
 	"time"
 
 	"shared-module/pkg/circuitbreaker"
@@ -46,11 +47,11 @@ func DefaultWorkerOptions() *WorkerOptions {
 		PanicHandler: func(err error) {
 			// ✅ Usar logging estructurado por defecto - fallback a log.Printf para compatibilidad
 			if logger := logging.DefaultLogger; logger != nil {
-				logger.Error("Worker panic in default handler", map[string]interface{}{
+				logger.WithFields(map[string]interface{}{
 					"error":     err.Error(),
 					"component": "queue-worker",
 					"handler":   "default",
-				})
+				}).Error("Worker panic in default handler")
 			} else {
 				log.Printf("⚠️ Worker panic: %v", err)
 			}
@@ -58,9 +59,9 @@ func DefaultWorkerOptions() *WorkerOptions {
 		Callbacks: WorkerCallbacks{},
 
 		// ✅ Configuración de logging con variables de entorno
-		ServiceName:         getEnv("SERVICE_NAME", "unknown"),
-		EnableWorkerLogging: getEnv("QUEUE_ENABLE_WORKER_LOGGING", "true") == "true",
-		EnableJobLogging:    getEnv("QUEUE_ENABLE_JOB_LOGGING", "false") == "true",
+		ServiceName:         sharedConfig.GetEnv("SERVICE_NAME", "unknown"),
+		EnableWorkerLogging: sharedConfig.GetEnv("QUEUE_ENABLE_WORKER_LOGGING", "true") == "true",
+		EnableJobLogging:    sharedConfig.GetEnv("QUEUE_ENABLE_JOB_LOGGING", "false") == "true",
 	}
 }
 
@@ -98,21 +99,21 @@ func (q *Queue) StartWorker(
 
 		// ✅ Log de inicio del worker
 		if options.EnableWorkerLogging {
-			workerLogger.Info("Worker started", map[string]interface{}{
+			workerLogger.WithFields(map[string]interface{}{
 				"queue_name":    q.Name,
 				"worker_id":     workerID,
 				"poll_interval": options.PollInterval.String(),
 				"retry_count":   options.RetryCount,
 				"retry_delay":   options.RetryDelay.String(),
-			})
+			}).Info("Worker started")
 		}
 
 		defer func() {
 			if options.EnableWorkerLogging {
-				workerLogger.Info("Worker stopped", map[string]interface{}{
+				workerLogger.WithFields(map[string]interface{}{
 					"queue_name": q.Name,
 					"worker_id":  workerID,
-				})
+				}).Info("Worker stopped")
 			}
 		}()
 
@@ -140,12 +141,12 @@ func (q *Queue) processNextItem(
 			panicErr := fmt.Errorf("worker panic: %v", r)
 
 			// ✅ Log detallado del panic
-			workerLogger.Error("Worker panic recovered", map[string]interface{}{
+			workerLogger.WithFields(map[string]interface{}{
 				"queue_name":  q.Name,
 				"worker_id":   workerID,
 				"panic_value": r,
 				"error":       panicErr.Error(),
-			})
+			}).Error("Worker panic recovered")
 
 			if options.PanicHandler != nil {
 				options.PanicHandler(panicErr)
@@ -158,12 +159,12 @@ func (q *Queue) processNextItem(
 		state := q.circuitBreaker.GetState()
 		if state == circuitbreaker.StateOpen {
 			if options.EnableWorkerLogging {
-				workerLogger.Warn("Circuit breaker open, backing off", map[string]interface{}{
+				workerLogger.WithFields(map[string]interface{}{
 					"queue_name":   q.Name,
 					"worker_id":    workerID,
 					"cb_state":     state.String(),
 					"backoff_time": (options.PollInterval * 2).String(),
-				})
+				}).Warn("Circuit breaker open, backing off")
 			}
 			time.Sleep(options.PollInterval * 2) // Backoff más largo cuando circuit está abierto
 			return
@@ -181,11 +182,11 @@ func (q *Queue) processNextItem(
 		if q.circuitBreaker != nil {
 			state := q.circuitBreaker.GetState()
 			if state == circuitbreaker.StateOpen && options.EnableWorkerLogging {
-				workerLogger.Warn("Circuit breaker opened during dequeue", map[string]interface{}{
+				workerLogger.WithFields(map[string]interface{}{
 					"queue_name": q.Name,
 					"worker_id":  workerID,
 					"cb_state":   state.String(),
-				})
+				}).Warn("Circuit breaker opened during dequeue")
 				time.Sleep(options.PollInterval * 2)
 				return
 			}
@@ -222,7 +223,7 @@ func (q *Queue) processNextItem(
 			totalDuration := time.Since(processingStart)
 
 			if options.EnableJobLogging {
-				workerLogger.Info("Job processed successfully", map[string]interface{}{
+				workerLogger.WithFields(map[string]interface{}{
 					"queue_name":       q.Name,
 					"worker_id":        workerID,
 					"job_type":         fmt.Sprintf("%T", item),
@@ -230,7 +231,7 @@ func (q *Queue) processNextItem(
 					"attempt_duration": attemptDuration.String(),
 					"total_duration":   totalDuration.String(),
 					"dequeue_duration": dequeueTime.String(),
-				})
+				}).Info("Job processed successfully")
 			}
 
 			if options.Callbacks.OnSuccess != nil {

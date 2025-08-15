@@ -119,27 +119,6 @@ func (l *DefaultConfigLoader) LoadEnvFile(filename string) error {
 func (l *DefaultConfigLoader) logLoadedConfig(cfg *BaseConfig) {
 	fmt.Printf("\n📋 === CONFIGURACIÓN CARGADA ===\n")
 	fmt.Printf("🌍 Entorno: %s\n", cfg.Environment)
-	fmt.Printf("🚀 Puerto: %s\n", cfg.Port)
-	fmt.Printf("📊 Log Level: %s\n", cfg.LogLevel)
-	fmt.Printf("📦 Servicio: %s\n", cfg.ServiceName)
-	fmt.Printf("\n💾 Base de Datos:\n")
-	fmt.Printf("  Host: %s:%d\n", cfg.Database.Host, cfg.Database.Port)
-	fmt.Printf("  DB: %s\n", cfg.Database.Name)
-	fmt.Printf("  User: %s\n", cfg.Database.User)
-	fmt.Printf("  Password: %s\n", maskPassword(cfg.Database.Password))
-	fmt.Printf("\n🗄️  Redis:\n")
-	fmt.Printf("  Address: %s\n", cfg.Redis.Address)
-	fmt.Printf("  DB: %d\n", cfg.Redis.Database)
-	fmt.Printf("  Pool Size: %d\n", cfg.Redis.PoolSize)
-	fmt.Printf("\n⚙️  Resolution Factory:\n")
-	fmt.Printf("  Interval: %v\n", cfg.Resolution.FactoryInterval)
-	fmt.Printf("  Batch Size: %d\n", cfg.Resolution.BatchSize)
-	fmt.Printf("  Max Retries: %d\n", cfg.Resolution.MaxRetries)
-	fmt.Printf("\n🌐 HTTP Client:\n")
-	fmt.Printf("  Timeout: %v\n", cfg.HTTPClient.RequestTimeout)
-	fmt.Printf("  Max Retries: %d\n", cfg.HTTPClient.MaxRetries)
-	fmt.Printf("  Circuit Breaker: %t\n", cfg.HTTPClient.CircuitBreakerEnabled)
-	fmt.Printf("================================\n\n")
 }
 
 // ✅ Helper para enmascarar passwords en logs
@@ -190,6 +169,19 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 			Password: GetEnv("DB_PASSWORD", ""),
 		},
 
+		API: APIConfig{
+			Port:     GetEnvInt("PORT", 8080),
+			Versions: GetEnvList("API_VERSIONS", []string{"v1"}),
+			CORS: &CORSConfig{
+				Enabled:        GetEnvBool("API_CORS_ENABLED", true),
+				AllowAll:       GetEnvBool("API_CORS_ALLOW_ALL", false),
+				AllowedOrigins: GetEnvList("API_CORS_ALLOWED_ORIGINS", []string{"*"}),
+				AllowedMethods: GetEnv("API_CORS_ALLOWED_METHODS", "GET, POST, PUT, DELETE, OPTIONS"),
+				AllowedHeaders: GetEnv("API_CORS_ALLOWED_HEADERS", "Content-Type, Authorization"),
+				MaxAge:         GetEnv("API_CORS_MAX_AGE", "86400"),
+			},
+		},
+
 		Redis: RedisConfig{
 			Host:     GetEnv("REDIS_HOST", "localhost"),
 			Port:     GetEnvInt("REDIS_PORT", 6379),
@@ -200,10 +192,10 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 		},
 
 		Queue: QueueConfig{
-			Host:     GetEnv("QUEUE_HOST", "localhost"),
-			Port:     GetEnvInt("QUEUE_PORT", 5672),
-			User:     GetEnv("QUEUE_USER", "guest"),
-			Password: GetEnv("QUEUE_PASSWORD", "guest"),
+			Name:                  GetEnv("QUEUE_NAME", "DefaultQueue"),
+			DetailedLogging:       GetEnv("QUEUE_ENABLE_DETAILED_LOGGING", "false"),
+			ErrorLogging:          GetEnv("QUEUE_ENABLE_ERROR_LOGGING", "true"),
+			CircuitBreakerLogging: GetEnv("QUEUE_ENABLE_CB_LOGGING", "true"),
 		},
 
 		Resolution: ResolutionConfig{

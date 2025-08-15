@@ -15,7 +15,7 @@ import (
 
 // ✅ CacheService SIN variables globales
 type CacheService struct {
-	client         *redis.Client           // ✅ Cliente específico por instancia
+	Client         *redis.Client           // ✅ Cliente específico por instancia
 	circuitBreaker *circuitbreaker.Breaker // ✅ CB específico por instancia
 	logger         *logging.Logger         // ✅ Logger inyectado
 	config         *CacheConfig            // ✅ Config específica
@@ -86,7 +86,7 @@ func NewCacheService(cfg *CacheConfig) *CacheService {
 	serviceLogger := resolveServiceLogger(cfg)
 
 	return &CacheService{
-		client:         redisClient,   // ✅ Cliente específico
+		Client:         redisClient,   // ✅ Cliente específico
 		circuitBreaker: cb,            // ✅ CB específico
 		logger:         serviceLogger, // ✅ Logger inyectado
 		config:         cfg,           // ✅ Config específica
@@ -112,11 +112,11 @@ func resolveServiceLogger(cfg *CacheConfig) *logging.Logger {
 func (c *CacheService) Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
 	return c.executeServiceOperation(ctx, "SET", key, func() error {
 		if c.circuitBreaker == nil {
-			return c.client.Set(ctx, key, value, expiration).Err()
+			return c.Client.Set(ctx, key, value, expiration).Err()
 		}
 
 		_, err := c.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
-			return nil, c.client.Set(ctx, key, value, expiration).Err()
+			return nil, c.Client.Set(ctx, key, value, expiration).Err()
 		})
 		return err
 	})
@@ -127,12 +127,12 @@ func (c *CacheService) Get(ctx context.Context, key string) (string, error) {
 	err := c.executeServiceOperation(ctx, "GET", key, func() error {
 		var operationError error
 		if c.circuitBreaker == nil {
-			result, operationError = c.client.Get(ctx, key).Result()
+			result, operationError = c.Client.Get(ctx, key).Result()
 			return operationError
 		}
 
 		res, operationError := c.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
-			return c.client.Get(ctx, key).Result()
+			return c.Client.Get(ctx, key).Result()
 		})
 
 		if operationError != nil {
@@ -174,11 +174,11 @@ func (c *CacheService) Delete(ctx context.Context, keys ...string) error {
 
 	return c.executeServiceOperation(ctx, "DELETE", keyStr, func() error {
 		if c.circuitBreaker == nil {
-			return c.client.Del(ctx, keys...).Err()
+			return c.Client.Del(ctx, keys...).Err()
 		}
 
 		_, err := c.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
-			return nil, c.client.Del(ctx, keys...).Err()
+			return nil, c.Client.Del(ctx, keys...).Err()
 		})
 		return err
 	})

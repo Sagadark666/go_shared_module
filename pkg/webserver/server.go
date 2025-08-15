@@ -57,7 +57,9 @@ func (s *Server) Start() {
 
 	// Iniciar servidor en goroutine
 	go func() {
-		s.logger.Info("Iniciando servidor HTTP", "puerto", s.config.Port)
+		s.logger.WithFields(map[string]interface{}{
+			"puerto": s.config.Port,
+		}).Info("Iniciando servidor HTTP")
 		if err := s.httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			s.logger.Fatal("Error al iniciar el servidor: %v", err)
 		}

@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"strconv"
+	"strings"
 )
 
 // ✅ Helpers para variables de entorno
@@ -38,6 +39,32 @@ func GetEnvFloat64(key string, defaultValue float64) float64 {
 		}
 	}
 	return defaultValue
+}
+
+// GetEnvList obtiene una lista de valores separados por comas desde una variable de entorno
+func GetEnvList(key string, defaultValue []string) []string {
+	value := os.Getenv(key)
+	if value == "" {
+		return defaultValue
+	}
+
+	// Dividir por comas y limpiar espacios
+	parts := strings.Split(value, ",")
+	result := make([]string, 0, len(parts))
+
+	for _, part := range parts {
+		trimmed := strings.TrimSpace(part)
+		if trimmed != "" {
+			result = append(result, trimmed)
+		}
+	}
+
+	// Si después de limpiar no queda nada, retornar default
+	if len(result) == 0 {
+		return defaultValue
+	}
+
+	return result
 }
 
 // ✅ Helpers para validación de entorno

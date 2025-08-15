@@ -4,10 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"shared-module/pkg/circuitbreaker"
+	sharedConfig "shared-module/pkg/config"
 	"shared-module/pkg/logging"
-	"strconv"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -46,11 +45,11 @@ type QueueConfig struct {
 func New(name string, client *redis.Client) *Queue {
 	return NewQueue(name, &QueueConfig{
 		RedisClient:                 client,
-		ServiceName:                 getEnv("SERVICE_NAME", "unknown"),
+		ServiceName:                 sharedConfig.GetEnv("SERVICE_NAME", "unknown"),
 		ComponentName:               "queue",
-		EnableDetailedLogging:       getEnv("QUEUE_ENABLE_DETAILED_LOGGING", "false") == "true",
-		EnableErrorLogging:          getEnv("QUEUE_ENABLE_ERROR_LOGGING", "true") == "true",
-		EnableCircuitBreakerLogging: getEnv("QUEUE_ENABLE_CB_LOGGING", "true") == "true",
+		EnableDetailedLogging:       sharedConfig.GetEnv("QUEUE_ENABLE_DETAILED_LOGGING", "false") == "true",
+		EnableErrorLogging:          sharedConfig.GetEnv("QUEUE_ENABLE_ERROR_LOGGING", "true") == "true",
+		EnableCircuitBreakerLogging: sharedConfig.GetEnv("QUEUE_ENABLE_CB_LOGGING", "true") == "true",
 		CircuitBreakerEnabled:       true,
 		CircuitBreakerMaxFailures:   3,
 		CircuitBreakerTimeout:       5 * time.Second,
@@ -62,11 +61,11 @@ func New(name string, client *redis.Client) *Queue {
 func NewQueue(name string, config *QueueConfig) *Queue {
 	if config == nil {
 		config = &QueueConfig{
-			ServiceName:                 getEnv("SERVICE_NAME", "unknown"),
+			ServiceName:                 sharedConfig.GetEnv("SERVICE_NAME", "unknown"),
 			ComponentName:               "queue",
-			EnableDetailedLogging:       getEnv("QUEUE_ENABLE_DETAILED_LOGGING", "false") == "true",
-			EnableErrorLogging:          getEnv("QUEUE_ENABLE_ERROR_LOGGING", "true") == "true",
-			EnableCircuitBreakerLogging: getEnv("QUEUE_ENABLE_CB_LOGGING", "true") == "true",
+			EnableDetailedLogging:       sharedConfig.GetEnv("QUEUE_ENABLE_DETAILED_LOGGING", "false") == "true",
+			EnableErrorLogging:          sharedConfig.GetEnv("QUEUE_ENABLE_ERROR_LOGGING", "true") == "true",
+			EnableCircuitBreakerLogging: sharedConfig.GetEnv("QUEUE_ENABLE_CB_LOGGING", "true") == "true",
 			CircuitBreakerEnabled:       true,
 			CircuitBreakerMaxFailures:   3,
 			CircuitBreakerTimeout:       5 * time.Second,
@@ -87,13 +86,13 @@ func NewQueue(name string, config *QueueConfig) *Queue {
 	}
 
 	// ✅ Log de inicialización (siempre útil)
-	queue.logger.Info("Queue initialized", map[string]interface{}{
+	queue.logger.WithFields(map[string]interface{}{
 		"queue_name":       queueName,
 		"circuit_breaker":  config.CircuitBreakerEnabled,
 		"detailed_logging": config.EnableDetailedLogging,
 		"error_logging":    config.EnableErrorLogging,
 		"cb_logging":       config.EnableCircuitBreakerLogging,
-	})
+	}).Info("Queue initialized")
 
 	// ✅ Inicializar circuit breaker transparentemente si está habilitado
 	if config.CircuitBreakerEnabled {
@@ -107,13 +106,13 @@ func NewQueue(name string, config *QueueConfig) *Queue {
 		queue.circuitBreaker = circuitbreaker.New(cbConfig)
 
 		if config.EnableCircuitBreakerLogging {
-			queue.logger.Info("Circuit breaker configured", map[string]interface{}{
+			queue.logger.WithFields(map[string]interface{}{
 				"queue_name":    queueName,
 				"cb_name":       cbConfig.Name,
 				"max_failures":  cbConfig.MaxFailures,
 				"timeout":       cbConfig.Timeout.String(),
 				"reset_timeout": cbConfig.ResetTimeout.String(),
-			})
+			}).Info("Circuit breaker configured")
 		}
 	}
 
@@ -142,11 +141,11 @@ func (q *Queue) Enqueue(ctx context.Context, item interface{}) error {
 	if err != nil {
 		// ✅ Log de error de serialización
 		if q.config.EnableErrorLogging {
-			q.logger.Error("Failed to marshal queue item", map[string]interface{}{
+			q.logger.WithFields(map[string]interface{}{
 				"queue_name": q.Name,
 				"error":      err.Error(),
 				"item_type":  fmt.Sprintf("%T", item),
-			})
+			}).Error("Failed to marshal queue item")
 		}
 		return fmt.Errorf("error marshaling queue item: %w", err)
 	}
@@ -161,28 +160,28 @@ func (q *Queue) Enqueue(ctx context.Context, item interface{}) error {
 			// ✅ Log específico según el tipo de error
 			if circuitbreaker.IsCircuitOpenError(err) {
 				if q.config.EnableCircuitBreakerLogging {
-					q.logger.Warn("Enqueue blocked by circuit breaker", map[string]interface{}{
+					q.logger.WithFields(map[string]interface{}{
 						"queue_name": q.Name,
 						"cb_state":   q.circuitBreaker.GetState().String(),
 						"item_type":  fmt.Sprintf("%T", item),
-					})
+					}).Warn("Enqueue blocked by circuit breaker")
 				}
 			} else if q.config.EnableErrorLogging {
-				q.logger.Error("Enqueue operation failed", map[string]interface{}{
+				q.logger.WithFields(map[string]interface{}{
 					"queue_name": q.Name,
 					"error":      err.Error(),
 					"item_type":  fmt.Sprintf("%T", item),
-				})
+				}).Error("Enqueue operation failed")
 			}
 			return err
 		}
 
 		// ✅ Log de éxito (solo si está habilitado)
 		if q.config.EnableDetailedLogging {
-			q.logger.Debug("Item enqueued successfully", map[string]interface{}{
+			q.logger.WithFields(map[string]interface{}{
 				"queue_name": q.Name,
 				"item_type":  fmt.Sprintf("%T", item),
-			})
+			}).Debug("Item enqueued successfully")
 		}
 		return nil
 	}
@@ -190,11 +189,11 @@ func (q *Queue) Enqueue(ctx context.Context, item interface{}) error {
 	// Fallback sin circuit breaker para compatibilidad
 	err = q.client.LPush(ctx, q.Name, jsonData).Err()
 	if err != nil && q.config.EnableErrorLogging {
-		q.logger.Error("Enqueue operation failed", map[string]interface{}{
+		q.logger.WithFields(map[string]interface{}{
 			"queue_name": q.Name,
 			"error":      err.Error(),
 			"item_type":  fmt.Sprintf("%T", item),
-		})
+		}).Error("Enqueue operation failed")
 	}
 	return err
 }
@@ -210,12 +209,24 @@ func (q *Queue) Dequeue(ctx context.Context, timeout time.Duration, dest interfa
 		result, err = q.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
 			if timeout > 0 {
 				// Operación bloqueante con timeout
-				return q.client.BRPop(ctx, timeout, q.Name).Result()
+				res, redisErr := q.client.BRPop(ctx, timeout, q.Name).Result()
+				if redisErr != nil {
+					if redisErr == redis.Nil {
+						return nil, nil // ← Retornar nil sin error
+					}
+					// Error real de Redis (conexión, timeout, etc)
+					return nil, redisErr
+				}
+				return res, nil
 			} else {
 				// Operación no bloqueante
-				value, err := q.client.RPop(ctx, q.Name).Result()
-				if err != nil {
-					return nil, err
+				value, redisErr := q.client.RPop(ctx, q.Name).Result()
+				if redisErr != nil {
+					if redisErr == redis.Nil {
+						return nil, nil // ← Retornar nil sin error
+					}
+					// Error real de Redis (conexión, timeout, etc)
+					return nil, redisErr
 				}
 				return []string{q.Name, value}, nil
 			}
@@ -225,26 +236,21 @@ func (q *Queue) Dequeue(ctx context.Context, timeout time.Duration, dest interfa
 			// ✅ Manejo específico de errores
 			if circuitbreaker.IsCircuitOpenError(err) {
 				if q.config.EnableCircuitBreakerLogging {
-					q.logger.Warn("Dequeue blocked by circuit breaker", map[string]interface{}{
+					q.logger.WithFields(map[string]interface{}{
 						"queue_name": q.Name,
 						"cb_state":   q.circuitBreaker.GetState().String(),
 						"timeout":    timeout.String(),
-					})
+					}).Warn("Dequeue blocked by circuit breaker")
 				}
 				return false, err
 			}
 
-			if err.Error() == "redis: nil" {
-				// Queue vacía - no es realmente un error
-				return false, nil
-			}
-
 			if q.config.EnableErrorLogging {
-				q.logger.Error("Dequeue operation failed", map[string]interface{}{
+				q.logger.WithFields(map[string]interface{}{
 					"queue_name": q.Name,
 					"error":      err.Error(),
 					"timeout":    timeout.String(),
-				})
+				}).Error("Dequeue operation failed")
 			}
 			return false, err
 		}
@@ -259,11 +265,11 @@ func (q *Queue) Dequeue(ctx context.Context, timeout time.Duration, dest interfa
 					return false, nil // Cola vacía
 				}
 				if q.config.EnableErrorLogging {
-					q.logger.Error("Dequeue operation failed", map[string]interface{}{
+					q.logger.WithFields(map[string]interface{}{
 						"queue_name": q.Name,
 						"error":      err.Error(),
 						"timeout":    timeout.String(),
-					})
+					}).Error("Dequeue operation failed")
 				}
 				return false, err
 			}
@@ -275,14 +281,18 @@ func (q *Queue) Dequeue(ctx context.Context, timeout time.Duration, dest interfa
 				return false, nil // Cola vacía o timeout
 			}
 			if q.config.EnableErrorLogging {
-				q.logger.Error("Dequeue operation failed", map[string]interface{}{
+				q.logger.WithFields(map[string]interface{}{
 					"queue_name": q.Name,
 					"error":      err.Error(),
 					"timeout":    timeout.String(),
-				})
+				}).Error("Dequeue operation failed")
 			}
 			return false, err
 		}
+	}
+
+	if result == nil {
+		return false, nil
 	}
 
 	// ✅ Deserializar resultado
@@ -290,32 +300,32 @@ func (q *Queue) Dequeue(ctx context.Context, timeout time.Duration, dest interfa
 	if !ok || len(resultSlice) < 2 {
 		err := fmt.Errorf("unexpected result format from Redis")
 		if q.config.EnableErrorLogging {
-			q.logger.Error("Invalid dequeue result format", map[string]interface{}{
+			q.logger.WithFields(map[string]interface{}{
 				"queue_name": q.Name,
 				"result":     result,
-			})
+			}).Error("Invalid dequeue result format")
 		}
 		return false, err
 	}
 
 	if err := json.Unmarshal([]byte(resultSlice[1]), dest); err != nil {
 		if q.config.EnableErrorLogging {
-			q.logger.Error("Failed to unmarshal queue item", map[string]interface{}{
+			q.logger.WithFields(map[string]interface{}{
 				"queue_name": q.Name,
 				"error":      err.Error(),
 				"raw_data":   resultSlice[1],
-			})
+			}).Error("Failed to unmarshal queue item")
 		}
 		return false, fmt.Errorf("error unmarshaling queue item: %w", err)
 	}
 
 	// ✅ Log de éxito (solo si está habilitado)
 	if q.config.EnableDetailedLogging {
-		q.logger.Debug("Item dequeued successfully", map[string]interface{}{
+		q.logger.WithFields(map[string]interface{}{
 			"queue_name": q.Name,
 			"item_type":  fmt.Sprintf("%T", dest),
 			"timeout":    timeout.String(),
-		})
+		}).Debug("Item dequeued successfully")
 	}
 
 	return true, nil
@@ -326,23 +336,23 @@ func (q *Queue) Requeue(ctx context.Context) func(item interface{}, err error) {
 	return func(item interface{}, err error) {
 		// ✅ Log estructurado del requeue
 		if q.config.EnableDetailedLogging {
-			q.logger.Info("Re-enqueuing failed item", map[string]interface{}{
+			q.logger.WithFields(map[string]interface{}{
 				"queue_name":     q.Name,
 				"item_type":      fmt.Sprintf("%T", item),
 				"original_error": err.Error(),
 				"operation":      "requeue",
-			})
+			}).Info("Re-enqueuing failed item")
 		}
 
 		if enqueueErr := q.Enqueue(ctx, item); enqueueErr != nil {
 			if q.config.EnableErrorLogging {
-				q.logger.Error("Failed to re-enqueue item", map[string]interface{}{
+				q.logger.WithFields(map[string]interface{}{
 					"queue_name":     q.Name,
 					"item_type":      fmt.Sprintf("%T", item),
 					"original_error": err.Error(),
 					"enqueue_error":  enqueueErr.Error(),
 					"operation":      "requeue",
-				})
+				}).Error("Failed to re-enqueue item")
 			}
 		}
 	}
@@ -354,12 +364,12 @@ func (q *Queue) RequeueWithLimit(ctx context.Context, maxAttempts int) func(item
 		r, ok := item.(Retryable)
 		if !ok {
 			if q.config.EnableErrorLogging {
-				q.logger.Error("Cannot requeue item: does not implement Retryable interface", map[string]interface{}{
+				q.logger.WithFields(map[string]interface{}{
 					"queue_name":     q.Name,
 					"item_type":      fmt.Sprintf("%T", item),
 					"original_error": err.Error(),
 					"operation":      "requeue_with_limit",
-				})
+				}).Error("Cannot requeue item: does not implement Retryable interface")
 			}
 			return
 		}
@@ -369,33 +379,33 @@ func (q *Queue) RequeueWithLimit(ctx context.Context, maxAttempts int) func(item
 
 		if maxAttempts > 0 && attempts > maxAttempts {
 			// ✅ Log cuando se descarta definitivamente
-			q.logger.Warn("Item discarded after max attempts", map[string]interface{}{
+			q.logger.WithFields(map[string]interface{}{
 				"queue_name":     q.Name,
 				"item_type":      fmt.Sprintf("%T", item),
 				"max_attempts":   maxAttempts,
 				"final_attempts": attempts,
 				"original_error": err.Error(),
 				"operation":      "discard_after_max_attempts",
-			})
+			}).Warn("Item discarded after max attempts")
 			// Aquí podrías moverlo a una dead letter queue, notificar, etc.
 			return
 		}
 
 		// ✅ Log del requeue con límites
 		if q.config.EnableDetailedLogging {
-			q.logger.Info("Re-enqueuing failed item with attempt tracking", map[string]interface{}{
+			q.logger.WithFields(map[string]interface{}{
 				"queue_name":     q.Name,
 				"item_type":      fmt.Sprintf("%T", item),
 				"attempt":        attempts,
 				"max_attempts":   maxAttempts,
 				"original_error": err.Error(),
 				"operation":      "requeue_with_limit",
-			})
+			}).Info("Re-enqueuing failed item with attempt tracking")
 		}
 
 		if enqueueErr := q.Enqueue(ctx, item); enqueueErr != nil {
 			if q.config.EnableErrorLogging {
-				q.logger.Error("Failed to re-enqueue item with limit", map[string]interface{}{
+				q.logger.WithFields(map[string]interface{}{
 					"queue_name":     q.Name,
 					"item_type":      fmt.Sprintf("%T", item),
 					"attempt":        attempts,
@@ -403,7 +413,7 @@ func (q *Queue) RequeueWithLimit(ctx context.Context, maxAttempts int) func(item
 					"original_error": err.Error(),
 					"enqueue_error":  enqueueErr.Error(),
 					"operation":      "requeue_with_limit",
-				})
+				}).Error("Failed to re-enqueue item with limit")
 			}
 		}
 	}
@@ -418,15 +428,15 @@ func (q *Queue) Length(ctx context.Context) (int64, error) {
 		})
 		if err != nil {
 			if circuitbreaker.IsCircuitOpenError(err) && q.config.EnableCircuitBreakerLogging {
-				q.logger.Warn("Length check blocked by circuit breaker", map[string]interface{}{
+				q.logger.WithFields(map[string]interface{}{
 					"queue_name": q.Name,
 					"cb_state":   q.circuitBreaker.GetState().String(),
-				})
+				}).Warn("Length check blocked by circuit breaker")
 			} else if q.config.EnableErrorLogging {
-				q.logger.Error("Length check failed", map[string]interface{}{
+				q.logger.WithFields(map[string]interface{}{
 					"queue_name": q.Name,
 					"error":      err.Error(),
-				})
+				}).Error("Length check failed")
 			}
 			return 0, err
 		}
@@ -436,10 +446,10 @@ func (q *Queue) Length(ctx context.Context) (int64, error) {
 	// Fallback sin circuit breaker
 	length, err := q.client.LLen(ctx, q.Name).Result()
 	if err != nil && q.config.EnableErrorLogging {
-		q.logger.Error("Length check failed", map[string]interface{}{
+		q.logger.WithFields(map[string]interface{}{
 			"queue_name": q.Name,
 			"error":      err.Error(),
-		})
+		}).Error("Length check failed")
 	}
 	return length, err
 }
@@ -556,21 +566,4 @@ func (q *Queue) Health(ctx context.Context) error {
 type Retryable interface {
 	GetAttempts() int
 	SetAttempts(int)
-}
-
-// ✅ Helper functions para variables de entorno
-func getEnv(key, defaultValue string) string {
-	if value := os.Getenv(key); value != "" {
-		return value
-	}
-	return defaultValue
-}
-
-func getEnvInt(key string, defaultValue int) int {
-	if value := os.Getenv(key); value != "" {
-		if intValue, err := strconv.Atoi(value); err == nil {
-			return intValue
-		}
-	}
-	return defaultValue
 }
