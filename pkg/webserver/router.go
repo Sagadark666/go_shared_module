@@ -92,6 +92,15 @@ func (r *Router) Group(prefix string, fn func(*RouteGroup)) {
 	fn(group)
 }
 
+// CountRoutes retorna el número total de rutas registradas
+func (r *Router) CountRoutes() int {
+	return len(r.routes)
+}
+
+func (r *Router) GetRoutes() []RouteInfo {
+	return r.routes
+}
+
 // RouteGroup representa un grupo de rutas
 type RouteGroup struct {
 	router     *Router
@@ -116,6 +125,16 @@ func (g *RouteGroup) Handle(method, path string, handler HandlerFunc) {
 	}
 
 	g.router.Handle(method, fullPath, wrappedHandler)
+}
+
+// Group crea un subgrupo dentro del grupo actual
+func (g *RouteGroup) Group(prefix string, fn func(*RouteGroup)) {
+	subGroup := &RouteGroup{
+		router:     g.router,
+		prefix:     g.prefix + strings.TrimSuffix(prefix, "/"),
+		middleware: append([]MiddlewareFunc{}, g.middleware...), // Copia los middlewares del grupo padre
+	}
+	fn(subGroup)
 }
 
 // applyGroupMiddlewares aplica los middlewares del grupo

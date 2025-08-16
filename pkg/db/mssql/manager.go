@@ -348,8 +348,12 @@ func (m *DBManager) PrepareContext(ctx context.Context, connectionName, query st
 // ✅ Agregar estas funciones públicas al manager.go
 
 // GetLogger devuelve el logger global del DBManager
-func (m *DBManager) GetLogger() *logging.Logger {
-	return m.logger
+func (m *DBManager) GetLogger(connectionName ...string) *logging.Logger {
+	if len(connectionName) == 0 {
+		return m.logger
+	}
+	name := connectionName[0]
+	return m.getLogger(name)
 }
 
 // GetConnectionLogger devuelve el logger específico para una conexión
