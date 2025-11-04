@@ -1,4 +1,4 @@
-module shared-module
+module dev.azure.com/agenciatierras/innovation_team/go_shared_module
 
 go 1.23.2
 
