@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"shared-module/pkg/logging"
+	"dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/logging"
 )
 
 func main() {

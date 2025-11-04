@@ -9,8 +9,8 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"shared-module/pkg/circuitbreaker"
-	"shared-module/pkg/logging"
+	"dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/circuitbreaker"
+	"dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/logging"
 	"time"
 )
 

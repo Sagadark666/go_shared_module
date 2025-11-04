@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
-	"shared-module/pkg/circuitbreaker"
-	"shared-module/pkg/logging"
+	"dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/circuitbreaker"
+	"dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/logging"
 	"sync"
 	"time"
 )

@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"shared-module/pkg/circuitbreaker"
-	sharedConfig "shared-module/pkg/config"
-	"shared-module/pkg/logging"
+	"dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/circuitbreaker"
+	sharedConfig "dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/config"
+	"dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/logging"
 	"time"
 
 	"github.com/redis/go-redis/v9"

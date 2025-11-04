@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"shared-module/pkg/logging"
+	"dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/logging"
 )
 
 // HandlerFunc tipo para manejadores HTTP
