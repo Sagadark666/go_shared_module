@@ -12,11 +12,12 @@ import (
 )
 
 // Processor define la función que procesa los elementos de la cola
+// Recibe un puntero al item para permitir modificaciones durante el procesamiento
 type Processor func(item interface{}) error
 
 // WorkerCallbacks permite definir acciones en éxito y error
-// OnSuccess: se llama cuando el procesamiento es exitoso
-// OnError: se llama cuando se agotan los reintentos
+// OnSuccess: se llama cuando el procesamiento es exitoso (recibe puntero al item modificado)
+// OnError: se llama cuando se agotan los reintentos (recibe puntero al item e error)
 // Todas son opcionales
 type WorkerCallbacks struct {
 	OnSuccess func(item interface{})
@@ -66,6 +67,7 @@ func DefaultWorkerOptions() *WorkerOptions {
 }
 
 // WorkerOptionsWithCallbacks retorna un WorkerOptions con opciones por defecto y los callbacks dados
+// Los callbacks reciben punteros a los items para acceder a modificaciones del processor
 func WorkerOptionsWithCallbacks(onSuccess func(item interface{}), onError func(item interface{}, err error)) *WorkerOptions {
 	opts := DefaultWorkerOptions()
 	opts.Callbacks = WorkerCallbacks{
@@ -174,7 +176,7 @@ func (q *Queue) processNextItem(
 	// ✅ Intentar dequeue
 	item := itemType // Creamos nueva instancia
 	start := time.Now()
-	hasItem, err := q.Dequeue(ctx, options.PollInterval, &item)
+	hasItem, err := q.Dequeue(ctx, options.PollInterval, item)
 	dequeueTime := time.Since(start)
 
 	if err != nil {
@@ -201,12 +203,12 @@ func (q *Queue) processNextItem(
 
 	// ✅ Log de job encontrado
 	if options.EnableJobLogging {
-		workerLogger.Debug("Processing job started", map[string]interface{}{
+		workerLogger.WithFields(map[string]interface{}{
 			"queue_name":       q.Name,
 			"worker_id":        workerID,
 			"job_type":         fmt.Sprintf("%T", item),
 			"dequeue_duration": dequeueTime.String(),
-		})
+		}).Debug("Processing job started")
 	}
 
 	// ✅ Procesamiento con reintentos
@@ -215,7 +217,7 @@ func (q *Queue) processNextItem(
 
 	for attempt := 0; attempt <= options.RetryCount; attempt++ {
 		attemptStart := time.Now()
-		processingErr = processor(item)
+		processingErr = processor(item) // ✅ Pasar puntero para permitir modificaciones
 		attemptDuration := time.Since(attemptStart)
 
 		if processingErr == nil {
@@ -235,7 +237,7 @@ func (q *Queue) processNextItem(
 			}
 
 			if options.Callbacks.OnSuccess != nil {
-				options.Callbacks.OnSuccess(item)
+				options.Callbacks.OnSuccess(item) // ✅ Pasar puntero con modificaciones
 			}
 			return // Éxito
 		}
@@ -243,7 +245,7 @@ func (q *Queue) processNextItem(
 		// ✅ Error en intento
 		if attempt < options.RetryCount {
 			if options.EnableJobLogging {
-				workerLogger.Warn("Job processing failed, retrying", map[string]interface{}{
+				workerLogger.WithFields(map[string]interface{}{
 					"queue_name":       q.Name,
 					"worker_id":        workerID,
 					"job_type":         fmt.Sprintf("%T", item),
@@ -252,7 +254,7 @@ func (q *Queue) processNextItem(
 					"error":            processingErr.Error(),
 					"attempt_duration": attemptDuration.String(),
 					"retry_delay":      options.RetryDelay.String(),
-				})
+				}).Warn("Job processing failed, retrying")
 			}
 			time.Sleep(options.RetryDelay)
 		}
@@ -260,7 +262,7 @@ func (q *Queue) processNextItem(
 
 	// ✅ Falló definitivamente
 	totalDuration := time.Since(processingStart)
-	workerLogger.Error("Job processing failed after all retries", map[string]interface{}{
+	workerLogger.WithFields(map[string]interface{}{
 		"queue_name":       q.Name,
 		"worker_id":        workerID,
 		"job_type":         fmt.Sprintf("%T", item),
@@ -268,9 +270,9 @@ func (q *Queue) processNextItem(
 		"final_error":      processingErr.Error(),
 		"total_duration":   totalDuration.String(),
 		"dequeue_duration": dequeueTime.String(),
-	})
+	}).Error("Job processing failed after all retries")
 
 	if options.Callbacks.OnError != nil {
-		options.Callbacks.OnError(item, processingErr)
+		options.Callbacks.OnError(item, processingErr) // ✅ Pasar puntero con contexto
 	}
 }

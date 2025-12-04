@@ -46,12 +46,22 @@ type DatabaseConfig struct {
 }
 
 type RedisConfig struct {
-	Host     string `json:"host"`
-	Address  string `json:"address"`
-	Port     int    `json:"port"`
-	Password string `json:"password"`
-	Database int    `json:"database"`
-	PoolSize int    `json:"pool_size"`
+	Host                     string         `json:"host"`
+	Address                  string         `json:"address"`
+	Port                     int            `json:"port"`
+	Password                 string         `json:"password"`
+	Database                 int            `json:"database"`
+	PoolSize                 int            `json:"pool_size"`
+	CircuitBreaker           CircuitBreaker `json:"circuit_breaker"`
+	LoggingSlowOpEnable      bool           `json:"logging_slow_op_enable"`
+	LoggingEnable            bool           `json:"logging_enable"`
+	LoggingSlowOpThresholdMs int            `json:"logging_slow_op_threshold_ms"`
+}
+
+type CircuitBreaker struct {
+	MaxRequests     int           `json:"max_requests"`
+	IntervalSeconds time.Duration `json:"interval"`
+	TimeoutSeconds  time.Duration `json:"timeout"`
 }
 
 type QueueConfig struct {

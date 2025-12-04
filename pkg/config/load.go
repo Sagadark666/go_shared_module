@@ -164,9 +164,9 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 		Database: DatabaseConfig{
 			Host:     GetEnv("DB_HOST", "localhost"),
 			Port:     GetEnvInt("DB_PORT", 1433),
-			Name:     GetEnv("DB_NAME", "orchestrator_db"),
+			Name:     GetEnv("DB_NAME", "no_db"),
 			User:     GetEnv("DB_USER", "sa"),
-			Password: GetEnv("DB_PASSWORD", ""),
+			Password: GetEnv("DB_PASSWORD", "1234"),
 		},
 
 		API: APIConfig{
@@ -183,12 +183,20 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 		},
 
 		Redis: RedisConfig{
-			Host:     GetEnv("REDIS_HOST", "localhost"),
-			Port:     GetEnvInt("REDIS_PORT", 6379),
-			Address:  GetEnv("REDIS_HOST", "localhost") + ":" + strconv.Itoa(GetEnvInt("REDIS_PORT", 6379)),
-			Password: GetEnv("REDIS_PASSWORD", ""),
-			Database: GetEnvInt("REDIS_DB", 0),
-			PoolSize: GetEnvInt("REDIS_POOL_SIZE", 1000),
+			Host:                     GetEnv("REDIS_HOST", "localhost"),
+			Port:                     GetEnvInt("REDIS_PORT", 6379),
+			Address:                  GetEnv("REDIS_HOST", "localhost") + ":" + strconv.Itoa(GetEnvInt("REDIS_PORT", 6379)),
+			Password:                 GetEnv("REDIS_PASSWORD", ""),
+			Database:                 GetEnvInt("REDIS_DB", 0),
+			PoolSize:                 GetEnvInt("REDIS_POOL_SIZE", 1000),
+			LoggingSlowOpEnable:      GetEnvBool("REDIS_LOGGING_SLOW_OP_ENABLE", false),
+			LoggingEnable:            GetEnvBool("REDIS_LOGGING_ENABLE", true),
+			LoggingSlowOpThresholdMs: GetEnvInt("REDIS_LOGGING_SLOW_OP_THRESHOLD_MS", 1000),
+			CircuitBreaker: CircuitBreaker{
+				MaxRequests:     GetEnvInt("REDIS_CIRCUIT_BREAKER_MAX_REQUESTS", 100),
+				IntervalSeconds: time.Duration(GetEnvInt("REDIS_CIRCUIT_BREAKER_INTERVAL_SECONDS", 60)) * time.Second,
+				TimeoutSeconds:  time.Duration(GetEnvInt("REDIS_CIRCUIT_BREAKER_TIMEOUT_SECONDS", 5)) * time.Second,
+			},
 		},
 
 		Queue: QueueConfig{
