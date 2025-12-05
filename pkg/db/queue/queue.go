@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/circuitbreaker"
-	sharedConfig "dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/config"
-	"dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/logging"
+	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/circuitbreaker"
+	sharedConfig "dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/config"
+	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/logging"
 	"time"
 
 	"github.com/redis/go-redis/v9"

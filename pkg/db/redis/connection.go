@@ -19,8 +19,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/circuitbreaker"
-	"dev.azure.com/agenciatierras/innovation_team/go_shared_module.git/pkg/logging"
+	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/circuitbreaker"
+	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/logging"
 	"strconv"
 	"time"
 
