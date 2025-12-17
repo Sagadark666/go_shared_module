@@ -52,6 +52,17 @@ type RedisConfig struct {
 	Password string `json:"password"`
 	Database int    `json:"database"`
 	PoolSize int    `json:"pool_size"`
+
+	CircuitBreaker CircuitBreaker `json:"circuit_breaker"`
+	LoggingEnable bool `json:"logging_enable"`
+	LoggingSlowOpEnable bool `json:"logging_slow_op_enable"`
+	LoggingSlowOpThresholdMs int `json:"logging_slow_op_threshold_ms"`
+}
+
+type CircuitBreaker struct {
+	MaxRequests     int `json:"max_requests"`
+	IntervalSeconds int `json:"interval_seconds"`
+	TimeoutSeconds  int `json:"timeout_seconds"`
 }
 
 type QueueConfig struct {
