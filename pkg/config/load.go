@@ -259,6 +259,10 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 					URI: GetEnv("REGISTRADURIA_URI", "/api/registraduria"),
 					Port: GetEnv("REGISTRADURIA_PORT", ":3006"),
 				},
+				Sit: CatalogService{
+					URI: GetEnv("SIT_API", "/api/sit"),
+					Port: GetEnv("SIT_PORT", ":3008"),
+				},
 			},
 		},
 	}

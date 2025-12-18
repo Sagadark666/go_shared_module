@@ -132,6 +132,7 @@ type CatalogAPI struct {
 	URL           string
 	Registraduria CatalogService
 	Documentos    CatalogService
+	Sit CatalogService
 }
 type CatalogService struct {
 	URI  string
