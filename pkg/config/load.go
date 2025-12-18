@@ -169,6 +169,13 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 			Password: GetEnv("DB_PASSWORD", ""),
 		},
 
+		Security: Security{
+			PrivateSecurity: PrivateSecurity{
+				PrivateKey:    GetEnv("SECURITY_PRIVATE_KEY", ""),
+				SigningMethod: GetEnv("SECURITY_PRIVATE_SIGNING_METHOD", ""),
+			},
+		},
+
 		API: APIConfig{
 			Port:     GetEnvInt("PORT", 8080),
 			Versions: GetEnvList("API_VERSIONS", []string{"v1"}),
@@ -189,6 +196,16 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 			Password: GetEnv("REDIS_PASSWORD", ""),
 			Database: GetEnvInt("REDIS_DB", 0),
 			PoolSize: GetEnvInt("REDIS_POOL_SIZE", 1000),
+
+			// TODO: The values below are completely made-up. please replace with sane defaults
+			CircuitBreaker: CircuitBreaker{
+				MaxRequests: GetEnvInt("BREAKER_MAX_REQUESTS", 10),
+				IntervalSeconds: GetEnvInt("BREAKER_INTERVAL_SECONDS", 30),
+				TimeoutSeconds: GetEnvInt("BREAKER_TIMEOUT_SECONDS", 30),
+			},
+			LoggingEnable: GetEnvBool("REDIS_DO_LOG", false),
+			LoggingSlowOpEnable: GetEnvBool("REDIS_DO_LOGGING_SLOW_OP", false),
+			LoggingSlowOpThresholdMs: GetEnvInt("REDIS_LOGGING_SLOW_OP_THRESHOLD_MS", 1000), // TODO: <= Super made up. I don't even know what that means, plz fix
 		},
 
 		Queue: QueueConfig{
@@ -224,6 +241,24 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 			EnableRequestLogging:     GetEnvBool("HTTP_ENABLE_REQUEST_LOGGING", false),
 			EnableSlowRequestLogging: GetEnvBool("HTTP_ENABLE_SLOW_REQUEST_LOGGING", true),
 			SlowRequestThreshold:     time.Duration(GetEnvInt("HTTP_SLOW_REQUEST_THRESHOLD_MS", 2000)) * time.Millisecond,
+		},
+
+		ExternalAPIs: ExternalAPIs{
+			OrchestratorAPI: OrchestratorAPI{
+				URL: GetEnv("ORCH_URL", "http://172.10.95.4"),
+				Port: GetEnv("ORCH_PORT", ":3000"),
+			},
+			CatalogAPI: CatalogAPI{
+				URL: GetEnv("CATALOG_URL", "http://172.10.95.4"),
+				Documentos: CatalogService{
+					URI: GetEnv("DOCUMENT_URI", "/api/documents"),
+					Port: GetEnv("DOCUMENT_PORT", "3001"),
+				},
+				Registraduria: CatalogService{
+					URI: GetEnv("REGISTRADURIA_URI", "/api/registraduria"),
+					Port: GetEnv("REGISTRADURIA_PORT", ":3006"),
+				},
+			},
 		},
 	}
 

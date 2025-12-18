@@ -5,16 +5,18 @@ import (
 )
 
 type BaseConfig struct {
-	Environment string           `json:"environment"`
-	Port        string           `json:"port"`
-	LogLevel    string           `json:"log_level"`
-	Database    DatabaseConfig   `json:"database"`
-	Redis       RedisConfig      `json:"redis"`
-	Queue       QueueConfig      `json:"queue"`
-	Resolution  ResolutionConfig `json:"resolution"`
-	ServiceName string           `json:"service_name"`
-	HTTPClient  HTTPClientConfig `json:"http_client"`
-	API         APIConfig        `json:"api"`
+	Environment  string           `json:"environment"`
+	Port         string           `json:"port"`
+	LogLevel     string           `json:"log_level"`
+	Database     DatabaseConfig   `json:"database"`
+	Security     Security         `json:"security"`
+	Redis        RedisConfig      `json:"redis"`
+	Queue        QueueConfig      `json:"queue"`
+	Resolution   ResolutionConfig `json:"resolution"`
+	ServiceName  string           `json:"service_name"`
+	HTTPClient   HTTPClientConfig `json:"http_client"`
+	API          APIConfig        `json:"api"`
+	ExternalAPIs ExternalAPIs     `json:"external_apis"`
 }
 
 type APIConfig struct {
@@ -45,6 +47,18 @@ type DatabaseConfig struct {
 	Password string `json:"password"`
 }
 
+type Security struct {
+	PrivateSecurity PrivateSecurity `json:"private_security"`
+	PublicSecurity  PublicSecurity  `json:"public_security"`
+}
+
+type PrivateSecurity struct {
+	PrivateKey    string `json:"private_key"`
+	SigningMethod string `json:"signing_method"`
+}
+
+type PublicSecurity struct{}
+
 type RedisConfig struct {
 	Host     string `json:"host"`
 	Address  string `json:"address"`
@@ -53,10 +67,10 @@ type RedisConfig struct {
 	Database int    `json:"database"`
 	PoolSize int    `json:"pool_size"`
 
-	CircuitBreaker CircuitBreaker `json:"circuit_breaker"`
-	LoggingEnable bool `json:"logging_enable"`
-	LoggingSlowOpEnable bool `json:"logging_slow_op_enable"`
-	LoggingSlowOpThresholdMs int `json:"logging_slow_op_threshold_ms"`
+	CircuitBreaker           CircuitBreaker `json:"circuit_breaker"`
+	LoggingEnable            bool           `json:"logging_enable"`
+	LoggingSlowOpEnable      bool           `json:"logging_slow_op_enable"`
+	LoggingSlowOpThresholdMs int            `json:"logging_slow_op_threshold_ms"`
 }
 
 type CircuitBreaker struct {
@@ -101,4 +115,24 @@ type HTTPClientConfig struct {
 	EnableRequestLogging     bool          `json:"enable_request_logging"`
 	EnableSlowRequestLogging bool          `json:"enable_slow_request_logging"`
 	SlowRequestThreshold     time.Duration `json:"slow_request_threshold"`
+}
+
+type ExternalAPIs struct {
+	OrchestratorAPI OrchestratorAPI
+	CatalogAPI      CatalogAPI
+}
+
+type OrchestratorAPI struct {
+	URL  string
+	Port string
+}
+
+type CatalogAPI struct {
+	URL           string
+	Registraduria CatalogService
+	Documentos    CatalogService
+}
+type CatalogService struct {
+	URI  string
+	Port string
 }
