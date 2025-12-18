@@ -125,6 +125,7 @@ type ExternalAPIs struct {
 type OrchestratorAPI struct {
 	URL  string
 	Port string
+	API  string
 }
 
 type CatalogAPI struct {

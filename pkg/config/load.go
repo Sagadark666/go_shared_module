@@ -247,12 +247,13 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 			OrchestratorAPI: OrchestratorAPI{
 				URL: GetEnv("ORCH_URL", "http://172.10.95.4"),
 				Port: GetEnv("ORCH_PORT", ":3000"),
+				API: GetEnv("ORCH_API", "/api/orchestrator"),
 			},
 			CatalogAPI: CatalogAPI{
 				URL: GetEnv("CATALOG_URL", "http://172.10.95.4"),
 				Documentos: CatalogService{
 					URI: GetEnv("DOCUMENT_URI", "/api/documents"),
-					Port: GetEnv("DOCUMENT_PORT", "3001"),
+					Port: GetEnv("DOCUMENT_PORT", ":3001"),
 				},
 				Registraduria: CatalogService{
 					URI: GetEnv("REGISTRADURIA_URI", "/api/registraduria"),
