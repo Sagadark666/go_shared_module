@@ -3,7 +3,7 @@ package httpclient
 import (
 	"crypto/tls"
 	"os"
-	"shared-module/pkg/logging"
+	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/logging"
 	"strconv"
 	"time"
 )

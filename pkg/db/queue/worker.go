@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 	"log"
-	sharedConfig "shared-module/pkg/config"
+	sharedConfig "dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/config"
 	"time"
 
-	"shared-module/pkg/circuitbreaker"
-	"shared-module/pkg/logging"
+	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/circuitbreaker"
+	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/logging"
 )
 
 // Processor define la función que procesa los elementos de la cola

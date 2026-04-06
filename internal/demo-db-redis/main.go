@@ -6,8 +6,8 @@ import (
 	"os"
 	"time"
 
-	"shared-module/pkg/db/redis"
-	"shared-module/pkg/logging"
+	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/db/redis"
+	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/logging"
 )
 
 // Estructuras de prueba
