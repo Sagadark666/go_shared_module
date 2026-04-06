@@ -30,12 +30,12 @@ import (
 var (
 	Client         *redis.Client
 	circuitBreaker *circuitbreaker.Breaker
-	logger         *logging.Logger // ✅ Logger global
-	config         *Config         // ✅ Configuración global
+	logger         *logging.Logger //  Logger global
+	config         *Config         //  Configuración global
 	ctx            = context.Background()
 )
 
-// ✅ Config para inicialización personalizada
+//  Config para inicialización personalizada
 type Config struct {
 	Address                    string          `default:"localhost:6379"`
 	Password                   string          `default:""`
@@ -48,9 +48,9 @@ type Config struct {
 	SlowOperationThreshold     time.Duration   `default:"100ms"`
 }
 
-// ✅ ===== GLOBAL SERVICE  =====
+//  ===== GLOBAL SERVICE  =====
 
-// ✅ Init mantenido para backward compatibility
+//  Init mantenido para backward compatibility
 func Init() error {
 	redisDB, _ := strconv.Atoi(os.Getenv("REDIS_DB"))
 
@@ -68,11 +68,11 @@ func Init() error {
 	return InitWithConfig(defaultConfig)
 }
 
-// ✅ InitWithConfig nueva función con configuración completa
+//  InitWithConfig nueva función con configuración completa
 func InitWithConfig(cfg *Config) error {
 	config = cfg
 
-	// ✅ Resolver logger con fallback
+	//  Resolver logger con fallback
 	logger = resolveLogger(cfg)
 
 	logger.WithFields(map[string]interface{}{
@@ -90,7 +90,7 @@ func InitWithConfig(cfg *Config) error {
 		DB:       cfg.DB,
 	})
 
-	// ✅ Inicializar circuit breaker con logging
+	//  Inicializar circuit breaker con logging
 	initCircuitBreaker()
 
 	// Test de conectividad
@@ -118,7 +118,7 @@ func InitWithConfig(cfg *Config) error {
 	return nil
 }
 
-// ✅ Resolver logger con fallback inteligente
+//  Resolver logger con fallback inteligente
 func resolveLogger(cfg *Config) *logging.Logger {
 	if cfg.Logger != nil {
 		return cfg.Logger.WithFields(map[string]interface{}{
@@ -134,7 +134,7 @@ func resolveLogger(cfg *Config) *logging.Logger {
 	})
 }
 
-// ✅ Inicializar circuit breaker con logging
+//  Inicializar circuit breaker con logging
 func initCircuitBreaker() {
 	circuitBreaker = circuitbreaker.Get(circuitbreaker.ForRedis("general"))
 
@@ -143,7 +143,7 @@ func initCircuitBreaker() {
 	}).Info("Circuit breaker initialized for Redis")
 }
 
-// ✅ Close con logging detallado
+//  Close con logging detallado
 func Close() {
 	if Client != nil {
 		if logger != nil {
@@ -164,7 +164,7 @@ func Close() {
 	}
 }
 
-// ✅ Helper functions
+//  Helper functions
 func getEnv(key, defaultValue string) string {
 	if value := os.Getenv(key); value != "" {
 		return value
@@ -181,17 +181,17 @@ func getDuration(key string, defaultValue time.Duration) time.Duration {
 	return defaultValue
 }
 
-// ✅ GetConfig devuelve la configuración actual (útil para testing)
+//  GetConfig devuelve la configuración actual (útil para testing)
 func GetConfig() *Config {
 	return config
 }
 
-// ✅ GetLogger devuelve el logger actual (útil para testing)
+//  GetLogger devuelve el logger actual (útil para testing)
 func GetLogger() *logging.Logger {
 	return logger
 }
 
-// ✅ ===== FUNCIONES GLOBALES (BACKWARD COMPATIBILITY) =====
+//  ===== FUNCIONES GLOBALES (BACKWARD COMPATIBILITY) =====
 
 // Set guarda cualquier valor con expiración automática
 func Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
@@ -273,7 +273,7 @@ func Delete(ctx context.Context, keys ...string) error {
 	})
 }
 
-// ✅ ===== OPERACIONES ESPECÍFICAS =====
+//  ===== OPERACIONES ESPECÍFICAS =====
 
 // GetValidationCache - Operación específica para tu caso de uso
 func GetValidationCache(ctx context.Context, service string, jobID int, dest interface{}) error {

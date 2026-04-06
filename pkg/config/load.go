@@ -10,14 +10,14 @@ import (
 	"time"
 )
 
-// ✅ ConfigLoader interface para extensibilidad
+//  ConfigLoader interface para extensibilidad
 type ConfigLoader interface {
 	LoadBase() (*BaseConfig, error)
 	Validate(config interface{}) error
 	LoadEnvFile(filename string) error
 }
 
-// ✅ DefaultConfigLoader implementación estándar
+//  DefaultConfigLoader implementación estándar
 type DefaultConfigLoader struct {
 	envLoaded bool
 	envFile   string
@@ -30,13 +30,13 @@ func NewDefaultConfigLoader() *DefaultConfigLoader {
 	}
 }
 
-// ✅ LoadEnvFile carga variables desde archivo .env
+//  LoadEnvFile carga variables desde archivo .env
 func (l *DefaultConfigLoader) LoadEnvFile(filename string) error {
 	if l.envLoaded {
 		return nil // Ya cargado
 	}
 
-	// ✅ Buscar archivo en múltiples ubicaciones
+	//  Buscar archivo en múltiples ubicaciones
 	possiblePaths := []string{
 		filename,                          // Directorio actual
 		filepath.Join(".", filename),      // Explícitamente directorio actual
@@ -57,7 +57,7 @@ func (l *DefaultConfigLoader) LoadEnvFile(filename string) error {
 	}
 
 	if !found {
-		// ✅ No es error si no existe .env (Kubernetes usa secrets)
+		//  No es error si no existe .env (Kubernetes usa secrets)
 		fmt.Printf("ℹ️  Archivo %s no encontrado, usando solo variables de entorno\n", filename)
 		l.envLoaded = true
 		return nil
@@ -78,12 +78,12 @@ func (l *DefaultConfigLoader) LoadEnvFile(filename string) error {
 		lineNumber++
 		line := strings.TrimSpace(scanner.Text())
 
-		// ✅ Saltar líneas vacías y comentarios
+		//  Saltar líneas vacías y comentarios
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 
-		// ✅ Parsear KEY=VALUE
+		//  Parsear KEY=VALUE
 		parts := strings.SplitN(line, "=", 2)
 		if len(parts) != 2 {
 			fmt.Printf("⚠️  Línea %d inválida en %s: %s\n", lineNumber, envPath, line)
@@ -93,10 +93,10 @@ func (l *DefaultConfigLoader) LoadEnvFile(filename string) error {
 		key := strings.TrimSpace(parts[0])
 		value := strings.TrimSpace(parts[1])
 
-		// ✅ Remover comillas si existen
+		//  Remover comillas si existen
 		value = strings.Trim(value, `"'`)
 
-		// ✅ Solo establecer si NO existe como variable de entorno
+		//  Solo establecer si NO existe como variable de entorno
 		// Esto da prioridad a variables de entorno (Kubernetes)
 		if _, exists := os.LookupEnv(key); !exists {
 			os.Setenv(key, value)
@@ -115,13 +115,13 @@ func (l *DefaultConfigLoader) LoadEnvFile(filename string) error {
 	return nil
 }
 
-// ✅ logLoadedConfig muestra la configuración cargada (sin credentials)
+//  logLoadedConfig muestra la configuración cargada (sin credentials)
 func (l *DefaultConfigLoader) logLoadedConfig(cfg *BaseConfig) {
 	fmt.Printf("\n📋 === CONFIGURACIÓN CARGADA ===\n")
 	fmt.Printf("🌍 Entorno: %s\n", cfg.Environment)
 }
 
-// ✅ Helper para enmascarar passwords en logs
+//  Helper para enmascarar passwords en logs
 func maskPassword(password string) string {
 	if password == "" {
 		return "[NO SET]"
@@ -132,18 +132,18 @@ func maskPassword(password string) string {
 	return password[:2] + strings.Repeat("*", len(password)-2)
 }
 
-// ✅ LoadBase carga la configuración con prioridad: ENV > .env > defaults
+//  LoadBase carga la configuración con prioridad: ENV > .env > defaults
 func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
-	// ✅ 1. Cargar archivo .env primero (si existe)
+	//  1. Cargar archivo .env primero (si existe)
 	if err := l.LoadEnvFile(l.envFile); err != nil {
 		return nil, fmt.Errorf("error cargando archivo .env: %w", err)
 	}
 
-	// ✅ 2. Detectar entorno de ejecución
+	//  2. Detectar entorno de ejecución
 	environment := GetEnv("ENVIRONMENT", "development")
 	fmt.Printf("🌍 Entorno detectado: %s\n", environment)
 
-	// ✅ 3. Cargar configuración específica por entorno
+	//  3. Cargar configuración específica por entorno
 	if environment == "development" {
 		if err := l.LoadEnvFile(".env.development"); err == nil {
 			fmt.Printf("✅ Configuración de desarrollo cargada\n")
@@ -154,7 +154,7 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 		}
 	}
 
-	// ✅ 4. Construir configuración final
+	//  4. Construir configuración final
 	cfg := &BaseConfig{
 		Environment: environment,
 		Port:        GetEnv("PORT", "8080"),
@@ -235,20 +235,20 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 		},
 	}
 
-	// ✅ 5. Log de configuración cargada (sin passwords)
+	//  5. Log de configuración cargada (sin passwords)
 	l.logLoadedConfig(cfg)
 
 	return cfg, nil
 }
 
-// ✅ Validate configuración base
+//  Validate configuración base
 func (l *DefaultConfigLoader) Validate(config interface{}) error {
 	cfg, ok := config.(*BaseConfig)
 	if !ok {
 		return fmt.Errorf("config must be *BaseConfig")
 	}
 
-	// ✅ Validaciones críticas por entorno
+	//  Validaciones críticas por entorno
 	if cfg.Environment == "production" {
 		if cfg.Database.Password == "" {
 			return fmt.Errorf("DB_PASSWORD es requerido en producción")
@@ -266,7 +266,7 @@ func (l *DefaultConfigLoader) Validate(config interface{}) error {
 		return fmt.Errorf("DB_HOST es requerido")
 	}
 
-	// ✅ Validar timeouts razonables
+	//  Validar timeouts razonables
 	if cfg.HTTPClient.RequestTimeout < 1*time.Second {
 		return fmt.Errorf("HTTP_REQUEST_TIMEOUT_SECONDS debe ser al menos 1 segundo")
 	}

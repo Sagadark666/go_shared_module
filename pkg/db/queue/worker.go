@@ -32,7 +32,7 @@ type WorkerOptions struct {
 	PanicHandler func(error)     // Manejo de pánicos
 	Callbacks    WorkerCallbacks // Callbacks de éxito y error
 
-	// ✅ Logging configuración (opcional)
+	//  Logging configuración (opcional)
 	Logger              *logging.Logger // Logger personalizado (opcional)
 	ServiceName         string          // Nombre del servicio
 	EnableWorkerLogging bool            // Log de eventos del worker
@@ -46,7 +46,7 @@ func DefaultWorkerOptions() *WorkerOptions {
 		RetryCount:   3,
 		RetryDelay:   500 * time.Millisecond,
 		PanicHandler: func(err error) {
-			// ✅ Usar logging estructurado por defecto - fallback a log.Printf para compatibilidad
+			//  Usar logging estructurado por defecto - fallback a log.Printf para compatibilidad
 			if logger := logging.DefaultLogger; logger != nil {
 				logger.WithFields(map[string]interface{}{
 					"error":     err.Error(),
@@ -59,7 +59,7 @@ func DefaultWorkerOptions() *WorkerOptions {
 		},
 		Callbacks: WorkerCallbacks{},
 
-		// ✅ Configuración de logging con variables de entorno
+		//  Configuración de logging con variables de entorno
 		ServiceName:         sharedConfig.GetEnv("SERVICE_NAME", "unknown"),
 		EnableWorkerLogging: sharedConfig.GetEnv("QUEUE_ENABLE_WORKER_LOGGING", "true") == "true",
 		EnableJobLogging:    sharedConfig.GetEnv("QUEUE_ENABLE_JOB_LOGGING", "false") == "true",
@@ -88,7 +88,7 @@ func (q *Queue) StartWorker(
 		options = DefaultWorkerOptions()
 	}
 
-	// ✅ Resolver logger para el worker
+	//  Resolver logger para el worker
 	workerLogger := options.Logger
 	if workerLogger == nil {
 		workerLogger = q.logger.WithFields(map[string]interface{}{
@@ -99,7 +99,7 @@ func (q *Queue) StartWorker(
 	go func() {
 		workerID := fmt.Sprintf("worker_%d", time.Now().UnixNano())
 
-		// ✅ Log de inicio del worker
+		//  Log de inicio del worker
 		if options.EnableWorkerLogging {
 			workerLogger.WithFields(map[string]interface{}{
 				"queue_name":    q.Name,
@@ -142,7 +142,7 @@ func (q *Queue) processNextItem(
 		if r := recover(); r != nil {
 			panicErr := fmt.Errorf("worker panic: %v", r)
 
-			// ✅ Log detallado del panic
+			//  Log detallado del panic
 			workerLogger.WithFields(map[string]interface{}{
 				"queue_name":  q.Name,
 				"worker_id":   workerID,
@@ -156,7 +156,7 @@ func (q *Queue) processNextItem(
 		}
 	}()
 
-	// ✅ Verificar estado del circuit breaker antes de procesar
+	//  Verificar estado del circuit breaker antes de procesar
 	if q.circuitBreaker != nil {
 		state := q.circuitBreaker.GetState()
 		if state == circuitbreaker.StateOpen {
@@ -173,14 +173,14 @@ func (q *Queue) processNextItem(
 		}
 	}
 
-	// ✅ Intentar dequeue
+	//  Intentar dequeue
 	item := itemType // Creamos nueva instancia
 	start := time.Now()
 	hasItem, err := q.Dequeue(ctx, options.PollInterval, item)
 	dequeueTime := time.Since(start)
 
 	if err != nil {
-		// ✅ El error ya se loggeó en Dequeue, aquí solo manejamos circuit breaker
+		//  El error ya se loggeó en Dequeue, aquí solo manejamos circuit breaker
 		if q.circuitBreaker != nil {
 			state := q.circuitBreaker.GetState()
 			if state == circuitbreaker.StateOpen && options.EnableWorkerLogging {
@@ -201,7 +201,7 @@ func (q *Queue) processNextItem(
 		return // No hay elementos, reintentar
 	}
 
-	// ✅ Log de job encontrado
+	//  Log de job encontrado
 	if options.EnableJobLogging {
 		workerLogger.WithFields(map[string]interface{}{
 			"queue_name":       q.Name,
@@ -211,17 +211,17 @@ func (q *Queue) processNextItem(
 		}).Debug("Processing job started")
 	}
 
-	// ✅ Procesamiento con reintentos
+	//  Procesamiento con reintentos
 	var processingErr error
 	processingStart := time.Now()
 
 	for attempt := 0; attempt <= options.RetryCount; attempt++ {
 		attemptStart := time.Now()
-		processingErr = processor(item) // ✅ Pasar puntero para permitir modificaciones
+		processingErr = processor(item) //  Pasar puntero para permitir modificaciones
 		attemptDuration := time.Since(attemptStart)
 
 		if processingErr == nil {
-			// ✅ Éxito
+			//  Éxito
 			totalDuration := time.Since(processingStart)
 
 			if options.EnableJobLogging {
@@ -237,12 +237,12 @@ func (q *Queue) processNextItem(
 			}
 
 			if options.Callbacks.OnSuccess != nil {
-				options.Callbacks.OnSuccess(item) // ✅ Pasar puntero con modificaciones
+				options.Callbacks.OnSuccess(item) //  Pasar puntero con modificaciones
 			}
 			return // Éxito
 		}
 
-		// ✅ Error en intento
+		//  Error en intento
 		if attempt < options.RetryCount {
 			if options.EnableJobLogging {
 				workerLogger.WithFields(map[string]interface{}{
@@ -260,7 +260,7 @@ func (q *Queue) processNextItem(
 		}
 	}
 
-	// ✅ Falló definitivamente
+	//  Falló definitivamente
 	totalDuration := time.Since(processingStart)
 	workerLogger.WithFields(map[string]interface{}{
 		"queue_name":       q.Name,
@@ -273,6 +273,6 @@ func (q *Queue) processNextItem(
 	}).Error("Job processing failed after all retries")
 
 	if options.Callbacks.OnError != nil {
-		options.Callbacks.OnError(item, processingErr) // ✅ Pasar puntero con contexto
+		options.Callbacks.OnError(item, processingErr) //  Pasar puntero con contexto
 	}
 }

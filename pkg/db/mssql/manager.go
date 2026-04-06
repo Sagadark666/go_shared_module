@@ -72,11 +72,11 @@ func (m *DBManager) AddConfig(connectionName string, conf *DBConfig) {
 
 	m.configs[connectionName] = conf
 
-	// ✅ Resolver logger para esta conexión
+	//  Resolver logger para esta conexión
 	logger := m.resolveLogger(conf)
 	m.loggers[connectionName] = logger
 
-	// ✅ Log de configuración añadida
+	//  Log de configuración añadida
 	logger.WithFields(map[string]interface{}{
 		"connection_name": connectionName,
 		"database":        conf.Database,
@@ -149,7 +149,7 @@ func (m *DBManager) getOrCreateCircuitBreaker(connectionName string) *circuitbre
 		return cb
 	}
 
-	// ✅ Get logger for this connection
+	//  Get logger for this connection
 	logger := m.getLogger(connectionName)
 
 	// Create circuit breaker with database-specific configuration
@@ -157,7 +157,7 @@ func (m *DBManager) getOrCreateCircuitBreaker(connectionName string) *circuitbre
 	cb := circuitbreaker.New(config)
 	m.circuitBreakers[connectionName] = cb
 
-	// ✅ Log circuit breaker creation
+	//  Log circuit breaker creation
 	logger.WithFields(map[string]interface{}{
 		"connection_name":      connectionName,
 		"circuit_breaker_name": fmt.Sprintf("mssql_%s", connectionName),
@@ -173,7 +173,7 @@ func (m *DBManager) QueryContext(ctx context.Context, connectionName, query stri
 	logger := m.getLogger(connectionName)
 	startTime := time.Now()
 
-	// ✅ Check if query logging is enabled
+	//  Check if query logging is enabled
 	config := m.configs[connectionName]
 	logQuery := config != nil && config.EnableQueryLogging
 
@@ -199,7 +199,7 @@ func (m *DBManager) QueryContext(ctx context.Context, connectionName, query stri
 
 	duration := time.Since(startTime)
 
-	// ✅ Log execution result
+	//  Log execution result
 	logFields := map[string]interface{}{
 		"connection_name": connectionName,
 		"duration_ms":     duration.Milliseconds(),
@@ -235,7 +235,7 @@ func (m *DBManager) ExecContext(ctx context.Context, connectionName, query strin
 	logger := m.getLogger(connectionName)
 	startTime := time.Now()
 
-	// ✅ Check if query logging is enabled
+	//  Check if query logging is enabled
 	config := m.configs[connectionName]
 	logQuery := config != nil && config.EnableQueryLogging
 
@@ -260,7 +260,7 @@ func (m *DBManager) ExecContext(ctx context.Context, connectionName, query strin
 
 	duration := time.Since(startTime)
 
-	// ✅ Log execution result
+	//  Log execution result
 	logFields := map[string]interface{}{
 		"connection_name": connectionName,
 		"duration_ms":     duration.Milliseconds(),
@@ -296,7 +296,7 @@ func (m *DBManager) PrepareContext(ctx context.Context, connectionName, query st
 	logger := m.getLogger(connectionName)
 	startTime := time.Now()
 
-	// ✅ Check if query logging is enabled
+	//  Check if query logging is enabled
 	config := m.configs[connectionName]
 	logQuery := config != nil && config.EnableQueryLogging
 
@@ -320,7 +320,7 @@ func (m *DBManager) PrepareContext(ctx context.Context, connectionName, query st
 
 	duration := time.Since(startTime)
 
-	// ✅ Log execution result
+	//  Log execution result
 	logFields := map[string]interface{}{
 		"connection_name": connectionName,
 		"duration_ms":     duration.Milliseconds(),
@@ -345,7 +345,7 @@ func (m *DBManager) PrepareContext(ctx context.Context, connectionName, query st
 	return result.(*sql.Stmt), nil
 }
 
-// ✅ Agregar estas funciones públicas al manager.go
+//  Agregar estas funciones públicas al manager.go
 
 // GetLogger devuelve el logger global del DBManager
 func (m *DBManager) GetLogger(connectionName ...string) *logging.Logger {

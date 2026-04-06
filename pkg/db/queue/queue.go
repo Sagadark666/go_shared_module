@@ -17,8 +17,8 @@ type Queue struct {
 	Name           string
 	client         *redis.Client
 	circuitBreaker *circuitbreaker.Breaker
-	logger         *logging.Logger // ✅ Logger integrado
-	config         *QueueConfig    // ✅ Configuración
+	logger         *logging.Logger //  Logger integrado
+	config         *QueueConfig    //  Configuración
 }
 
 // QueueConfig configura el comportamiento de la cola
@@ -26,7 +26,7 @@ type QueueConfig struct {
 	// Redis connection
 	RedisClient *redis.Client
 
-	// ✅ Logging configuration (opcional)
+	//  Logging configuration (opcional)
 	Logger                      *logging.Logger
 	ServiceName                 string
 	ComponentName               string
@@ -82,10 +82,10 @@ func NewQueue(name string, config *QueueConfig) *Queue {
 		Name:   queueName,
 		client: config.RedisClient,
 		config: config,
-		logger: resolveLogger(config), // ✅ Resolver logger
+		logger: resolveLogger(config), //  Resolver logger
 	}
 
-	// ✅ Log de inicialización (siempre útil)
+	//  Log de inicialización (siempre útil)
 	queue.logger.WithFields(map[string]interface{}{
 		"queue_name":       queueName,
 		"circuit_breaker":  config.CircuitBreakerEnabled,
@@ -94,7 +94,7 @@ func NewQueue(name string, config *QueueConfig) *Queue {
 		"cb_logging":       config.EnableCircuitBreakerLogging,
 	}).Info("Queue initialized")
 
-	// ✅ Inicializar circuit breaker transparentemente si está habilitado
+	//  Inicializar circuit breaker transparentemente si está habilitado
 	if config.CircuitBreakerEnabled {
 		cbConfig := &circuitbreaker.Config{
 			Name:            fmt.Sprintf("queue_%s", name),
@@ -119,7 +119,7 @@ func NewQueue(name string, config *QueueConfig) *Queue {
 	return queue
 }
 
-// ✅ Resolver logger con fallback
+//  Resolver logger con fallback
 func resolveLogger(config *QueueConfig) *logging.Logger {
 	if config.Logger != nil {
 		return config.Logger.WithFields(map[string]interface{}{
@@ -139,7 +139,7 @@ func resolveLogger(config *QueueConfig) *logging.Logger {
 func (q *Queue) Enqueue(ctx context.Context, item interface{}) error {
 	jsonData, err := json.Marshal(item)
 	if err != nil {
-		// ✅ Log de error de serialización
+		//  Log de error de serialización
 		if q.config.EnableErrorLogging {
 			q.logger.WithFields(map[string]interface{}{
 				"queue_name": q.Name,
@@ -150,14 +150,14 @@ func (q *Queue) Enqueue(ctx context.Context, item interface{}) error {
 		return fmt.Errorf("error marshaling queue item: %w", err)
 	}
 
-	// ✅ Usar circuit breaker si está disponible
+	//  Usar circuit breaker si está disponible
 	if q.circuitBreaker != nil {
 		_, err := q.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
 			return nil, q.client.LPush(ctx, q.Name, jsonData).Err()
 		})
 
 		if err != nil {
-			// ✅ Log específico según el tipo de error
+			//  Log específico según el tipo de error
 			if circuitbreaker.IsCircuitOpenError(err) {
 				if q.config.EnableCircuitBreakerLogging {
 					q.logger.WithFields(map[string]interface{}{
@@ -176,7 +176,7 @@ func (q *Queue) Enqueue(ctx context.Context, item interface{}) error {
 			return err
 		}
 
-		// ✅ Log de éxito (solo si está habilitado)
+		//  Log de éxito (solo si está habilitado)
 		if q.config.EnableDetailedLogging {
 			q.logger.WithFields(map[string]interface{}{
 				"queue_name": q.Name,
@@ -204,7 +204,7 @@ func (q *Queue) Dequeue(ctx context.Context, timeout time.Duration, dest interfa
 	var result interface{}
 	var err error
 
-	// ✅ Usar circuit breaker si está disponible
+	//  Usar circuit breaker si está disponible
 	if q.circuitBreaker != nil {
 		result, err = q.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
 			if timeout > 0 {
@@ -233,7 +233,7 @@ func (q *Queue) Dequeue(ctx context.Context, timeout time.Duration, dest interfa
 		})
 
 		if err != nil {
-			// ✅ Manejo específico de errores
+			//  Manejo específico de errores
 			if circuitbreaker.IsCircuitOpenError(err) {
 				if q.config.EnableCircuitBreakerLogging {
 					q.logger.WithFields(map[string]interface{}{
@@ -295,7 +295,7 @@ func (q *Queue) Dequeue(ctx context.Context, timeout time.Duration, dest interfa
 		return false, nil
 	}
 
-	// ✅ Deserializar resultado
+	//  Deserializar resultado
 	resultSlice, ok := result.([]string)
 	if !ok || len(resultSlice) < 2 {
 		err := fmt.Errorf("unexpected result format from Redis")
@@ -319,7 +319,7 @@ func (q *Queue) Dequeue(ctx context.Context, timeout time.Duration, dest interfa
 		return false, fmt.Errorf("error unmarshaling queue item: %w", err)
 	}
 
-	// ✅ Log de éxito (solo si está habilitado)
+	//  Log de éxito (solo si está habilitado)
 	if q.config.EnableDetailedLogging {
 		q.logger.WithFields(map[string]interface{}{
 			"queue_name": q.Name,
@@ -334,7 +334,7 @@ func (q *Queue) Dequeue(ctx context.Context, timeout time.Duration, dest interfa
 // Requeue vuelve a poner el item fallido al final de la cola para reintentos futuros
 func (q *Queue) Requeue(ctx context.Context) func(item interface{}, err error) {
 	return func(item interface{}, err error) {
-		// ✅ Log estructurado del requeue
+		//  Log estructurado del requeue
 		if q.config.EnableDetailedLogging {
 			q.logger.WithFields(map[string]interface{}{
 				"queue_name":     q.Name,
@@ -378,7 +378,7 @@ func (q *Queue) RequeueWithLimit(ctx context.Context, maxAttempts int) func(item
 		r.SetAttempts(attempts)
 
 		if maxAttempts > 0 && attempts > maxAttempts {
-			// ✅ Log cuando se descarta definitivamente
+			//  Log cuando se descarta definitivamente
 			q.logger.WithFields(map[string]interface{}{
 				"queue_name":     q.Name,
 				"item_type":      fmt.Sprintf("%T", item),
@@ -391,7 +391,7 @@ func (q *Queue) RequeueWithLimit(ctx context.Context, maxAttempts int) func(item
 			return
 		}
 
-		// ✅ Log del requeue con límites
+		//  Log del requeue con límites
 		if q.config.EnableDetailedLogging {
 			q.logger.WithFields(map[string]interface{}{
 				"queue_name":     q.Name,
@@ -421,7 +421,7 @@ func (q *Queue) RequeueWithLimit(ctx context.Context, maxAttempts int) func(item
 
 // Length retorna el número de elementos en la cola
 func (q *Queue) Length(ctx context.Context) (int64, error) {
-	// ✅ Usar circuit breaker si está disponible
+	//  Usar circuit breaker si está disponible
 	if q.circuitBreaker != nil {
 		result, err := q.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
 			return q.client.LLen(ctx, q.Name).Result()
@@ -465,7 +465,7 @@ func (q *Queue) IsEmpty(ctx context.Context) (bool, error) {
 
 // Purge elimina todos los elementos de la cola
 func (q *Queue) Purge(ctx context.Context) error {
-	// ✅ Usar circuit breaker si está disponible
+	//  Usar circuit breaker si está disponible
 	if q.circuitBreaker != nil {
 		_, err := q.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
 			return nil, q.client.Del(ctx, q.Name).Err()
@@ -482,7 +482,7 @@ func (q *Queue) Peek(ctx context.Context, n int64, dest interface{}) error {
 	var values []string
 	var err error
 
-	// ✅ Usar circuit breaker si está disponible
+	//  Usar circuit breaker si está disponible
 	if q.circuitBreaker != nil {
 		result, executeErr := q.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
 			return q.client.LRange(ctx, q.Name, -n, -1).Result()
@@ -523,7 +523,7 @@ func (q *Queue) Remove(ctx context.Context, item interface{}) error {
 		return fmt.Errorf("error marshaling item: %w", err)
 	}
 
-	// ✅ Usar circuit breaker si está disponible
+	//  Usar circuit breaker si está disponible
 	if q.circuitBreaker != nil {
 		_, err := q.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
 			return nil, q.client.LRem(ctx, q.Name, 1, jsonData).Err()
@@ -550,7 +550,7 @@ func (q *Queue) IsCircuitBreakerEnabled() bool {
 
 // Health verifica la salud de la conexión Redis
 func (q *Queue) Health(ctx context.Context) error {
-	// ✅ Usar circuit breaker si está disponible para health check
+	//  Usar circuit breaker si está disponible para health check
 	if q.circuitBreaker != nil {
 		_, err := q.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
 			return q.client.Ping(ctx).Result()

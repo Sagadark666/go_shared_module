@@ -294,11 +294,11 @@ logs/
 ### 1. Migración de Código Existente
 
 ```go
-// ✅ ANTES (sigue funcionando igual)
+//  ANTES (sigue funcionando igual)
 redis.Init()
 redis.Set(ctx, "key", "value", time.Hour)
 
-// ✅ DESPUÉS (con logging avanzado)
+//  DESPUÉS (con logging avanzado)
 config := &redis.Config{Logger: myLogger}
 redis.InitWithConfig(config)
 redis.Set(ctx, "key", "value", time.Hour) // Ahora con logs!

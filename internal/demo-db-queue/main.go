@@ -29,22 +29,22 @@ func main() {
 	fmt.Println("🎯 Demo: Queue Package con Logging Integrado")
 	fmt.Println()
 
-	// ✅ DEMO 1: Uso básico sin configuración (backward compatible)
+	//  DEMO 1: Uso básico sin configuración (backward compatible)
 	fmt.Println("📋 DEMO 1: Uso básico (backward compatible)")
 	demoBasicUsage()
 	fmt.Println()
 
-	// ✅ DEMO 2: Con logger personalizado y configuración avanzada
+	//  DEMO 2: Con logger personalizado y configuración avanzada
 	fmt.Println("📋 DEMO 2: Con logger personalizado")
 	demoWithCustomLogger()
 	fmt.Println()
 
-	// ✅ DEMO 3: Workers con logging detallado
+	//  DEMO 3: Workers con logging detallado
 	fmt.Println("📋 DEMO 3: Workers con logging detallado")
 	demoWorkerWithLogging()
 	fmt.Println()
 
-	// ✅ DEMO 4: Variables de entorno para control
+	//  DEMO 4: Variables de entorno para control
 	fmt.Println("📋 DEMO 4: Control por variables de entorno")
 	demoEnvironmentControl()
 	fmt.Println()
@@ -67,7 +67,7 @@ func demoBasicUsage() {
 	})
 	defer client.Close()
 
-	// ✅ Uso básico - funciona igual que antes
+	//  Uso básico - funciona igual que antes
 	basicQueue := queue.New("demo-basic", client)
 
 	ctx := context.Background()
@@ -110,14 +110,14 @@ func demoWithCustomLogger() {
 	client := redis.NewClient(&redis.Options{Addr: redisAddr})
 	defer client.Close()
 
-	// ✅ Logger personalizado con campos específicos del servicio
+	//  Logger personalizado con campos específicos del servicio
 	serviceLogger := logging.DefaultLogger.WithFields(map[string]interface{}{
 		"service":    "payment-service",
 		"version":    "1.2.3",
 		"deployment": "production",
 	})
 
-	// ✅ Configuración avanzada
+	//  Configuración avanzada
 	queueConfig := &queue.QueueConfig{
 		RedisClient:                 client,
 		Logger:                      serviceLogger,
@@ -171,7 +171,7 @@ func demoWorkerWithLogging() {
 	// Queue para el worker
 	workerQueue := queue.New("demo-worker", client)
 
-	// ✅ Worker options con logging
+	//  Worker options con logging
 	workerOptions := &queue.WorkerOptions{
 		PollInterval:        500 * time.Millisecond,
 		RetryCount:          2,
@@ -233,7 +233,7 @@ func demoWorkerWithLogging() {
 func demoEnvironmentControl() {
 	fmt.Println("   🔧 Demostrando control por variables de entorno...")
 
-	// ✅ Simular diferentes configuraciones
+	//  Simular diferentes configuraciones
 	testConfigs := []struct {
 		name string
 		envs map[string]string
@@ -293,7 +293,7 @@ func demoEnvironmentControl() {
 	}
 }
 
-// ✅ Helper functions
+//  Helper functions
 func getEnv(key, defaultValue string) string {
 	if value, exists := os.LookupEnv(key); exists {
 		return value

@@ -19,7 +19,7 @@ type Client struct {
 	httpClient     *http.Client
 	config         *Config
 	circuitBreaker *circuitbreaker.Breaker
-	logger         *logging.Logger // ✅ Logger integrado
+	logger         *logging.Logger //  Logger integrado
 }
 
 // New crea un nuevo cliente HTTP con configuración
@@ -61,10 +61,10 @@ func New(config *Config) *Client {
 		httpClient:     httpClient,
 		config:         config,
 		circuitBreaker: cb,
-		logger:         resolveLogger(config), // ✅ Resolver logger
+		logger:         resolveLogger(config), //  Resolver logger
 	}
 
-	// ✅ Log de inicialización
+	//  Log de inicialización
 	client.logger.WithFields(map[string]interface{}{
 		"timeout":              config.Timeout.String(),
 		"retry_count":          config.RetryCount,
@@ -80,7 +80,7 @@ func New(config *Config) *Client {
 	return client
 }
 
-// ✅ Resolver logger con fallback
+//  Resolver logger con fallback
 func resolveLogger(config *Config) *logging.Logger {
 	if config.Logger != nil {
 		return config.Logger.WithFields(map[string]interface{}{
@@ -116,7 +116,7 @@ type Response struct {
 func (c *Client) Do(ctx context.Context, req *Request) (*Response, error) {
 	start := time.Now()
 
-	// ✅ Campos base para logging
+	//  Campos base para logging
 	baseFields := map[string]interface{}{
 		"method":   req.Method,
 		"url":      req.URL,
@@ -136,13 +136,13 @@ func (c *Client) Do(ctx context.Context, req *Request) (*Response, error) {
 		return response, err
 	}
 
-	// ✅ Execute with circuit breaker protection
+	//  Execute with circuit breaker protection
 	result, err := c.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
 		return c.doRequestWithLogging(ctx, req, baseFields, start)
 	})
 
 	if err != nil {
-		// ✅ Log específico para circuit breaker
+		//  Log específico para circuit breaker
 		if circuitbreaker.IsCircuitOpenError(err) && c.config.EnableCircuitBreakerLogging {
 			logFields := make(map[string]interface{})
 			for k, v := range baseFields {
@@ -261,7 +261,7 @@ func (c *Client) doRequestWithLogging(ctx context.Context, req *Request, baseFie
 		if attempt > 0 {
 			backoffDuration := calculateBackoff(c.config, attempt)
 
-			// ✅ Log de reintento
+			//  Log de reintento
 			if c.config.EnableRetryLogging {
 				retryFields := make(map[string]interface{})
 				for k, v := range baseFields {
@@ -271,7 +271,7 @@ func (c *Client) doRequestWithLogging(ctx context.Context, req *Request, baseFie
 				retryFields["max_attempts"] = c.config.RetryCount + 1
 				retryFields["backoff_duration"] = backoffDuration.String()
 
-				// ✅ Solo agregar previous_error si err no es nil
+				//  Solo agregar previous_error si err no es nil
 				if err != nil {
 					retryFields["previous_error"] = err.Error()
 				}
@@ -291,7 +291,7 @@ func (c *Client) doRequestWithLogging(ctx context.Context, req *Request, baseFie
 		lastAttemptDuration = time.Since(attemptStart)
 
 		if err != nil {
-			// ✅ Log de error en attempt (solo si no va a reintentar)
+			//  Log de error en attempt (solo si no va a reintentar)
 			if !shouldRetry(err) || attempt == c.config.RetryCount {
 				if c.config.EnableErrorLogging {
 					errorFields := make(map[string]interface{})
@@ -318,9 +318,9 @@ func (c *Client) doRequestWithLogging(ctx context.Context, req *Request, baseFie
 			continue
 		}
 
-		// ✅ CRÍTICO: Leer y cerrar el body inmediatamente (NO usar defer en loop)
+		//  CRÍTICO: Leer y cerrar el body inmediatamente (NO usar defer en loop)
 		bodyBytes, err = io.ReadAll(resp.Body)
-		resp.Body.Close() // ✅ Cerrar inmediatamente después de leer
+		resp.Body.Close() //  Cerrar inmediatamente después de leer
 
 		if err != nil {
 			if c.config.EnableErrorLogging {
@@ -345,7 +345,7 @@ func (c *Client) doRequestWithLogging(ctx context.Context, req *Request, baseFie
 
 		// Verificar si el código de estado es retryable
 		if shouldRetryStatus(resp.StatusCode) && attempt < c.config.RetryCount {
-			// ✅ Log de status code retryable
+			//  Log de status code retryable
 			if c.config.EnableRetryLogging {
 				retryFields := make(map[string]interface{})
 				for k, v := range baseFields {
@@ -359,7 +359,7 @@ func (c *Client) doRequestWithLogging(ctx context.Context, req *Request, baseFie
 
 				c.logger.WithFields(retryFields).Warn("HTTP request will retry due to status code")
 			}
-			// ✅ El body ya se cerró arriba, seguro hacer continue
+			//  El body ya se cerró arriba, seguro hacer continue
 			continue
 		}
 
@@ -377,7 +377,7 @@ func (c *Client) doRequestWithLogging(ctx context.Context, req *Request, baseFie
 	}, nil
 }
 
-// ✅ Log del resultado final de la request
+//  Log del resultado final de la request
 func (c *Client) logFinalResult(_ *Request, response *Response, err error, totalDuration time.Duration, baseFields map[string]interface{}, _ int) {
 	logFields := make(map[string]interface{})
 	for k, v := range baseFields {

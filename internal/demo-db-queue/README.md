@@ -36,7 +36,7 @@ go run main.go
 
 ### **📋 DEMO 1: Uso Básico (Backward Compatible)**
 ```go
-// ✅ Funciona exactamente igual que antes
+//  Funciona exactamente igual que antes
 queue := queue.New("my-queue", redisClient)
 queue.Enqueue(ctx, job)
 queue.Dequeue(ctx, timeout, &job)
@@ -46,7 +46,7 @@ queue.Dequeue(ctx, timeout, &job)
 
 ### **📋 DEMO 2: Con Logger Personalizado**
 ```go
-// ✅ Logger específico del servicio
+//  Logger específico del servicio
 serviceLogger := logging.DefaultLogger.WithFields(map[string]interface{}{
     "service": "payment-service",
     "version": "1.2.3",

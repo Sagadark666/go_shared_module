@@ -110,7 +110,7 @@ func createPrimaryConfig(logger *logging.Logger) *mssql.DBConfig {
 		Password: getEnv("DB_PASSWORD_PRIMARY", "yourStrongPassword"),
 		Port:     getEnvInt("DB_PORT_PRIMARY", 1433),
 
-		// ✅ Configuración de logging completa
+		//  Configuración de logging completa
 		Logger:                 logger,
 		ServiceName:            "mssql-demo-service",
 		ComponentName:          "primary-database",
@@ -142,7 +142,7 @@ func createSecondaryConfig() *mssql.DBConfig {
 		Password: getEnv("DB_PASSWORD_SECONDARY", "yourStrongPassword"),
 		Port:     getEnvInt("DB_PORT_SECONDARY", 1434),
 
-		// ✅ Sin logger específico - usará el DefaultLogger
+		//  Sin logger específico - usará el DefaultLogger
 		ServiceName:            "mssql-demo-service",
 		ComponentName:          "secondary-database",
 		EnableQueryLogging:     false, // Logging deshabilitado para contrastar

@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	// ✅ ===== DEMO COMPLETO DEL SISTEMA DE LOGGING =====
+	//  ===== DEMO COMPLETO DEL SISTEMA DE LOGGING =====
 	println("🎨 DEMO COMPLETO - Sistema de Logging con SmartFormatter")
 	println("═══════════════════════════════════════════════════════════")
 	println("Este demo muestra todas las capacidades del sistema de logging:")
@@ -20,13 +20,13 @@ func main() {
 	println("• Rotación de archivos")
 	println("")
 
-	// ✅ ===== PARTE 1: DEMO DE SMARTFORMATTER =====
+	//  ===== PARTE 1: DEMO DE SMARTFORMATTER =====
 	demoSmartFormatter()
 
 	println("\n" + strings.Repeat("═", 60))
 	println("")
 
-	// ✅ ===== PARTE 2: DEMO DE CARACTERÍSTICAS AVANZADAS =====
+	//  ===== PARTE 2: DEMO DE CARACTERÍSTICAS AVANZADAS =====
 	demoAdvancedFeatures()
 }
 
@@ -34,13 +34,13 @@ func demoSmartFormatter() {
 	println("🎯 PARTE 1: SmartFormatter - Detección Automática de Formato")
 	println("═══════════════════════════════════════════════════════════")
 
-	// ✅ 1. MODO DESARROLLO (por defecto)
+	//  1. MODO DESARROLLO (por defecto)
 	println("🔧 1. MODO DESARROLLO (ENV no definido - formato amigable)")
 	println("───────────────────────────────────────────────────────")
 	demoLogging()
 	println("")
 
-	// ✅ 2. MODO PRODUCCIÓN (JSON compacto)
+	//  2. MODO PRODUCCIÓN (JSON compacto)
 	println("🚀 2. MODO PRODUCCIÓN (ENV=production - JSON para herramientas)")
 	println("─────────────────────────────────────────────────────────────")
 	os.Setenv("ENV", "production")
@@ -48,7 +48,7 @@ func demoSmartFormatter() {
 	os.Unsetenv("ENV")
 	println("")
 
-	// ✅ 3. MODO DEBUGGING (JSON legible)
+	//  3. MODO DEBUGGING (JSON legible)
 	println("🔍 3. MODO DEBUGGING (LOG_PRETTY=true - JSON legible)")
 	println("─────────────────────────────────────────────────────")
 	os.Setenv("LOG_PRETTY", "true")
@@ -56,7 +56,7 @@ func demoSmartFormatter() {
 	os.Unsetenv("LOG_PRETTY")
 	println("")
 
-	// ✅ 4. MODO COMPACTO (desarrollo compacto)
+	//  4. MODO COMPACTO (desarrollo compacto)
 	println("📦 4. MODO COMPACTO (LOG_COMPACT=true)")
 	println("─────────────────────────────────────────")
 	os.Setenv("LOG_COMPACT", "true")
@@ -64,7 +64,7 @@ func demoSmartFormatter() {
 	os.Unsetenv("LOG_COMPACT")
 	println("")
 
-	// ✅ 5. DETECTAR KUBERNETES (simulado)
+	//  5. DETECTAR KUBERNETES (simulado)
 	println("☸️ 5. KUBERNETES DETECTADO (automático a JSON)")
 	println("────────────────────────────────────────────")
 	os.Setenv("KUBERNETES_SERVICE_HOST", "10.0.0.1")
@@ -72,7 +72,7 @@ func demoSmartFormatter() {
 	os.Unsetenv("KUBERNETES_SERVICE_HOST")
 	println("")
 
-	// ✅ 6. OVERRIDE MANUAL
+	//  6. OVERRIDE MANUAL
 	println("⚙️ 6. OVERRIDE MANUAL (LOG_FORMAT=json-pretty)")
 	println("─────────────────────────────────────────────")
 	os.Setenv("LOG_FORMAT", "json-pretty")
@@ -130,31 +130,31 @@ func demoAdvancedFeatures() {
 	println("🛠️ PARTE 2: Características Avanzadas del Sistema de Logging")
 	println("═══════════════════════════════════════════════════════════")
 
-	// ✅ 1. DIFERENTES FORMATTERS
+	//  1. DIFERENTES FORMATTERS
 	println("📝 1. Comparación de Formatters Disponibles")
 	println("─────────────────────────────────────────")
 	demoFormatters()
 	println("")
 
-	// ✅ 2. LOGGING ESTRUCTURADO
+	//  2. LOGGING ESTRUCTURADO
 	println("🏗️ 2. Logging Estructurado con Campos")
 	println("─────────────────────────────────────")
 	demoStructuredLogging()
 	println("")
 
-	// ✅ 3. CONTEXT LOGGING
+	//  3. CONTEXT LOGGING
 	println("🔗 3. Context Logging")
 	println("────────────────────")
 	demoContextLogging()
 	println("")
 
-	// ✅ 4. HOOKS
+	//  4. HOOKS
 	println("🪝 4. Hooks y Procesamiento Personalizado")
 	println("────────────────────────────────────────")
 	demoHooks()
 	println("")
 
-	// ✅ 5. FILE ROTATION
+	//  5. FILE ROTATION
 	println("📁 5. Rotación de Archivos")
 	println("─────────────────────────")
 	demoFileRotation()

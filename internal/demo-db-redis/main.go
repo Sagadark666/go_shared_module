@@ -29,7 +29,7 @@ type ValidationResult struct {
 }
 
 func main() {
-	// ✅ ===== PASO 1: CONFIGURACIÓN DE LOGGING =====
+	//  ===== PASO 1: CONFIGURACIÓN DE LOGGING =====
 	printStep(1, "Configuración de Logging Avanzado")
 
 	// Crear logger personalizado con archivo y consola
@@ -45,12 +45,12 @@ func main() {
 	customLogger := logging.New(logging.Config{
 		Level:     logging.DEBUG,
 		Output:    multiWriter,
-		Formatter: logging.NewSmartFormatter(), // ✅ Usar SmartFormatter en lugar de JSONFormatter
+		Formatter: logging.NewSmartFormatter(), //  Usar SmartFormatter en lugar de JSONFormatter
 	})
 
 	customLogger.Info("🚀 Starting Redis Demo with Advanced Logging")
 
-	// ✅ ===== PASO 2: INICIALIZACIÓN BÁSICA (BACKWARD COMPATIBILITY) =====
+	//  ===== PASO 2: INICIALIZACIÓN BÁSICA (BACKWARD COMPATIBILITY) =====
 	printStep(2, "Inicialización Básica - Backward Compatibility")
 
 	// Configurar variables de entorno
@@ -68,7 +68,7 @@ func main() {
 
 	customLogger.Info("✅ Redis initialized successfully with basic configuration")
 
-	// ✅ ===== PASO 3: OPERACIONES BÁSICAS SIN LOGGING =====
+	//  ===== PASO 3: OPERACIONES BÁSICAS SIN LOGGING =====
 	printStep(3, "Operaciones Básicas sin Logging Personalizado")
 
 	if err := demoBasicOperations(ctx); err != nil {
@@ -77,7 +77,7 @@ func main() {
 		}).Error("Basic operations failed")
 	}
 
-	// ✅ ===== PASO 4: INICIALIZACIÓN AVANZADA CON LOGGING =====
+	//  ===== PASO 4: INICIALIZACIÓN AVANZADA CON LOGGING =====
 	printStep(4, "Inicialización Avanzada con Logging Personalizado")
 
 	advancedConfig := &redis.Config{
@@ -100,7 +100,7 @@ func main() {
 
 	customLogger.Info("✅ Redis re-initialized with advanced logging configuration")
 
-	// ✅ ===== PASO 5: OPERACIONES CON LOGGING DETALLADO =====
+	//  ===== PASO 5: OPERACIONES CON LOGGING DETALLADO =====
 	printStep(5, "Operaciones con Logging Detallado")
 
 	if err := demoAdvancedOperations(ctx, customLogger); err != nil {
@@ -109,7 +109,7 @@ func main() {
 		}).Error("Advanced operations failed")
 	}
 
-	// ✅ ===== PASO 6: DEPENDENCY INJECTION CON CACHE SERVICE =====
+	//  ===== PASO 6: DEPENDENCY INJECTION CON CACHE SERVICE =====
 	printStep(6, "Dependency Injection con CacheService")
 
 	if err := demoCacheService(ctx, customLogger); err != nil {
@@ -118,7 +118,7 @@ func main() {
 		}).Error("CacheService demo failed")
 	}
 
-	// ✅ ===== PASO 7: OPERACIONES ESPECÍFICAS DE VALIDACIÓN =====
+	//  ===== PASO 7: OPERACIONES ESPECÍFICAS DE VALIDACIÓN =====
 	printStep(7, "Operaciones Específicas de Validación")
 
 	if err := demoValidationOperations(ctx, customLogger); err != nil {
@@ -127,7 +127,7 @@ func main() {
 		}).Error("Validation operations failed")
 	}
 
-	// ✅ ===== PASO 8: CIRCUIT BREAKER Y MANEJO DE ERRORES =====
+	//  ===== PASO 8: CIRCUIT BREAKER Y MANEJO DE ERRORES =====
 	printStep(8, "Circuit Breaker y Manejo de Errores")
 
 	if err := demoCircuitBreaker(ctx, customLogger); err != nil {
@@ -136,7 +136,7 @@ func main() {
 		}).Error("Circuit breaker demo failed")
 	}
 
-	// ✅ ===== PASO 9: MODO INTERACTIVO =====
+	//  ===== PASO 9: MODO INTERACTIVO =====
 	if os.Getenv("DEMO_INTERACTIVE") == "true" {
 		printStep(9, "Modo Interactivo - Monitoreo Continuo")
 		runInteractiveMode(ctx, customLogger)
@@ -148,7 +148,7 @@ func main() {
 	}).Info("✅ Redis demo completed successfully")
 }
 
-// ✅ ===== FUNCIONES DE DEMOSTRACIÓN =====
+//  ===== FUNCIONES DE DEMOSTRACIÓN =====
 
 func printStep(step int, description string) {
 	fmt.Printf("\n🔄 PASO %d: %s\n", step, description)
@@ -401,7 +401,7 @@ func runInteractiveMode(ctx context.Context, logger *logging.Logger) {
 	}
 }
 
-// ✅ ===== UTILIDADES =====
+//  ===== UTILIDADES =====
 
 // setEnvDefault asigna un valor por defecto si la variable no existe
 func setEnvDefault(key, defaultValue string) {

@@ -45,12 +45,12 @@ func (c *Context) WithContext(ctx context.Context) *Context {
 	return &newCtx
 }
 
-// ✅ Método para parsear JSON del request
+//  Método para parsear JSON del request
 func (c *Context) ShouldBindJSON(obj interface{}) error {
 	return json.NewDecoder(c.Request.Body).Decode(obj)
 }
 
-// ✅ Método para obtener parámetros de la URL
+//  Método para obtener parámetros de la URL
 func (c *Context) Param(key string) string {
 	// Esto dependería de cómo el router maneja los parámetros
 	// Por ahora, simple implementación
@@ -62,7 +62,7 @@ func (c *Context) Param(key string) string {
 	return ""
 }
 
-// ✅ Método para obtener query parameters
+//  Método para obtener query parameters
 func (c *Context) Query(key string) string {
 	return c.Request.URL.Query().Get(key)
 }

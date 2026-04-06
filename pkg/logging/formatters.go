@@ -55,7 +55,7 @@ func (f *JSONFormatter) Format(entry LogEntry) ([]byte, error) {
 	return json.Marshal(logData)
 }
 
-// ✅ PrettyJSONFormatter - JSON pero legible para debugging en producción
+//  PrettyJSONFormatter - JSON pero legible para debugging en producción
 type PrettyJSONFormatter struct {
 	Indent bool
 }
@@ -86,7 +86,7 @@ func (f *PrettyJSONFormatter) Format(entry LogEntry) ([]byte, error) {
 	return json.Marshal(logData)
 }
 
-// ✅ DevelopmentFormatter - Formato amigable para desarrollo
+//  DevelopmentFormatter - Formato amigable para desarrollo
 type DevelopmentFormatter struct {
 	EnableColors bool
 	CompactMode  bool
@@ -281,7 +281,7 @@ func (f *DevelopmentFormatter) getFieldEmoji(fieldName string) string {
 	}
 }
 
-// ✅ SmartFormatter - Selecciona automáticamente el formato según el entorno
+//  SmartFormatter - Selecciona automáticamente el formato según el entorno
 type SmartFormatter struct {
 	ProductionFormatter  Formatter
 	DevelopmentFormatter Formatter
@@ -332,7 +332,7 @@ func (f *SmartFormatter) Format(entry LogEntry) ([]byte, error) {
 	}
 }
 
-// ✅ Tipos de contexto de entorno
+//  Tipos de contexto de entorno
 type EnvironmentContext int
 
 const (
@@ -341,7 +341,7 @@ const (
 	EnvironmentDebugging
 )
 
-// ✅ Detección inteligente del contexto de entorno
+//  Detección inteligente del contexto de entorno
 func getEnvironmentContext() EnvironmentContext {
 	// 1. Variables de entorno explícitas de producción
 	env := strings.ToLower(os.Getenv("ENV"))
@@ -386,7 +386,7 @@ func getEnvironmentContext() EnvironmentContext {
 	return EnvironmentDevelopment
 }
 
-// ✅ Detectar herramientas de observabilidad
+//  Detectar herramientas de observabilidad
 func hasObservabilityTools() bool {
 	observabilityVars := []string{
 		"DD_API_KEY",                  // DataDog
@@ -408,7 +408,7 @@ func hasObservabilityTools() bool {
 	return false
 }
 
-// ✅ Detectar contenedores/Kubernetes
+//  Detectar contenedores/Kubernetes
 func isInContainer() bool {
 	// Kubernetes
 	if os.Getenv("KUBERNETES_SERVICE_HOST") != "" {
@@ -433,7 +433,7 @@ func isInContainer() bool {
 	return false
 }
 
-// ✅ Detectar CI/CD
+//  Detectar CI/CD
 func isInCI() bool {
 	ciVars := []string{
 		"CI",                     // General CI indicator
@@ -456,7 +456,7 @@ func isInCI() bool {
 	return false
 }
 
-// ✅ Detectar si estamos en una terminal (para colores)
+//  Detectar si estamos en una terminal (para colores)
 func isTerminal() bool {
 	// Verificar si estamos en una terminal real
 	if os.Getenv("TERM") != "" && os.Getenv("TERM") != "dumb" {
@@ -476,7 +476,7 @@ func isTerminal() bool {
 	return false
 }
 
-// ✅ DEPRECATED: Usar getEnvironmentContext() en su lugar
+//  DEPRECATED: Usar getEnvironmentContext() en su lugar
 // Mantenido para compatibilidad hacia atrás
 func isDevelopmentEnvironment() bool {
 	return getEnvironmentContext() == EnvironmentDevelopment

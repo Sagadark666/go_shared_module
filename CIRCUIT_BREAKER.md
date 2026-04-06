@@ -59,7 +59,7 @@ client := httpclient.New(&httpclient.Config{
     Timeout: 30 * time.Second,
 })
 
-// ✅ Automatically protected by circuit breaker
+//  Automatically protected by circuit breaker
 response, err := client.Get(ctx, "https://api.example.com/users")
 if err != nil {
     // Could be:
@@ -77,13 +77,13 @@ if err != nil {
 manager := mssql.NewDBManager()
 manager.AddConfig("primary", config)
 
-// ✅ Automatically protected by circuit breaker
+//  Automatically protected by circuit breaker
 err := manager.Connect(ctx, "primary")
 if err != nil {
     log.Printf("Database connection failed: %v", err)
 }
 
-// ✅ Query operations also protected
+//  Query operations also protected
 rows, err := manager.QueryContext(ctx, "primary", "SELECT * FROM users")
 if err != nil {
     log.Printf("Query failed: %v", err)
@@ -96,7 +96,7 @@ if err != nil {
 // Code works exactly the same as before
 err := redis.Init()
 
-// ✅ Automatically protected by circuit breaker
+//  Automatically protected by circuit breaker
 err = redis.Set(ctx, "key", "value", 5*time.Minute)
 if err != nil {
     log.Printf("Redis set failed: %v", err)
@@ -114,7 +114,7 @@ if err != nil {
 // Code works exactly the same as before
 queue := queue.New("tasks", redisClient)
 
-// ✅ Automatically protected by circuit breaker
+//  Automatically protected by circuit breaker
 err := queue.Enqueue(ctx, task)
 if err != nil {
     log.Printf("Enqueue failed: %v", err)

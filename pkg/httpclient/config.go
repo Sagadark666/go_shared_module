@@ -27,7 +27,7 @@ type Config struct {
 	CircuitBreakerMaxFailures int           `json:"circuit_breaker_max_failures" default:"5"`
 	CircuitBreakerTimeout     time.Duration `json:"circuit_breaker_timeout" default:"10s"`
 
-	// ✅ Logging configuration (opcional)
+	//  Logging configuration (opcional)
 	Logger                      *logging.Logger `json:"-"`
 	ServiceName                 string          `json:"service_name"`
 	ComponentName               string          `json:"component_name"`
@@ -61,7 +61,7 @@ func DefaultConfig() *Config {
 		CircuitBreakerMaxFailures: 5,
 		CircuitBreakerTimeout:     10 * time.Second,
 
-		// ✅ Logging defaults por variables de entorno
+		//  Logging defaults por variables de entorno
 		ServiceName:                 getEnv("SERVICE_NAME", "unknown"),
 		ComponentName:               "http-client",
 		EnableRequestLogging:        getEnv("HTTP_ENABLE_REQUEST_LOGGING", "false") == "true",
@@ -73,7 +73,7 @@ func DefaultConfig() *Config {
 	}
 }
 
-// ✅ Helper functions
+//  Helper functions
 func getEnv(key, defaultValue string) string {
 	if value := os.Getenv(key); value != "" {
 		return value

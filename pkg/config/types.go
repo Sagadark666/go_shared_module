@@ -84,19 +84,19 @@ type HTTPClientConfig struct {
 	RetryWaitMin   time.Duration `json:"retry_wait_min"`
 	RetryWaitMax   time.Duration `json:"retry_wait_max"`
 
-	// ✅ Circuit Breaker
+	//  Circuit Breaker
 	CircuitBreakerEnabled     bool          `json:"circuit_breaker_enabled"`
 	CircuitBreakerMaxFailures int           `json:"circuit_breaker_max_failures"`
 	CircuitBreakerTimeout     time.Duration `json:"circuit_breaker_timeout"`
 
-	// ✅ Connection pooling
+	//  Connection pooling
 	MaxIdleConns        int           `json:"max_idle_conns"`
 	MaxIdleConnsPerHost int           `json:"max_idle_conns_per_host"`
 	DialTimeout         time.Duration `json:"dial_timeout"`
 	TLSHandshakeTimeout time.Duration `json:"tls_handshake_timeout"`
 	IdleConnTimeout     time.Duration `json:"idle_conn_timeout"`
 
-	// ✅ Observabilidad
+	//  Observabilidad
 	EnableRequestLogging     bool          `json:"enable_request_logging"`
 	EnableSlowRequestLogging bool          `json:"enable_slow_request_logging"`
 	SlowRequestThreshold     time.Duration `json:"slow_request_threshold"`

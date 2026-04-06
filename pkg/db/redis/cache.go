@@ -11,25 +11,25 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// ✅ ===== CACHE SERVICE (PARA DEPENDENCY INJECTION) =====
+//  ===== CACHE SERVICE (PARA DEPENDENCY INJECTION) =====
 
-// ✅ CacheService SIN variables globales
+//  CacheService SIN variables globales
 type CacheService struct {
-	Client         *redis.Client           // ✅ Cliente específico por instancia
-	circuitBreaker *circuitbreaker.Breaker // ✅ CB específico por instancia
-	logger         *logging.Logger         // ✅ Logger inyectado
-	config         *CacheConfig            // ✅ Config específica
+	Client         *redis.Client           //  Cliente específico por instancia
+	circuitBreaker *circuitbreaker.Breaker //  CB específico por instancia
+	logger         *logging.Logger         //  Logger inyectado
+	config         *CacheConfig            //  Config específica
 }
 
-// ✅ Configuración completa con dependencias
+//  Configuración completa con dependencias
 type CacheConfig struct {
-	// ✅ Configuración Redis específica
+	//  Configuración Redis específica
 	RedisAddr     string `default:"localhost:6379"`
 	RedisPassword string `optional:"true"`
 	RedisDB       int    `default:"0"`
 	PoolSize      int    `default:"10"`
 
-	// ✅ Circuit Breaker específico
+	//  Circuit Breaker específico
 	CircuitBreakerMaxFailures  int           `default:"5"`
 	CircuitBreakerTimeout      time.Duration `default:"30s"`
 	CircuitBreakerResetTimeout time.Duration `default:"1m"`
@@ -37,7 +37,7 @@ type CacheConfig struct {
 	Interval                   time.Duration `default:"10s"`
 	Timeout                    time.Duration `default:"5s"`
 
-	// ✅ Logging específico
+	//  Logging específico
 	Logger                     *logging.Logger `optional:"true"`
 	ServiceName                string          `default:"unknown"`
 	ComponentName              string          `default:"redis-cache"`
@@ -46,7 +46,7 @@ type CacheConfig struct {
 	SlowOperationThreshold     time.Duration   `default:"100ms"`
 }
 
-// ✅ Constructor REAL con DI
+//  Constructor REAL con DI
 func NewCacheService(cfg *CacheConfig) *CacheService {
 	if cfg == nil {
 		cfg = &CacheConfig{
@@ -64,7 +64,7 @@ func NewCacheService(cfg *CacheConfig) *CacheService {
 		}
 	}
 
-	// ✅ Crear cliente Redis específico para esta instancia
+	//  Crear cliente Redis específico para esta instancia
 	redisClient := redis.NewClient(&redis.Options{
 		Addr:     cfg.RedisAddr,
 		Password: cfg.RedisPassword,
@@ -72,7 +72,7 @@ func NewCacheService(cfg *CacheConfig) *CacheService {
 		PoolSize: cfg.PoolSize,
 	})
 
-	// ✅ Crear circuit breaker específico para esta instancia
+	//  Crear circuit breaker específico para esta instancia
 	cbConfig := &circuitbreaker.Config{
 		Name:            "redis",
 		MaxFailures:     cfg.CircuitBreakerMaxFailures,
@@ -82,14 +82,14 @@ func NewCacheService(cfg *CacheConfig) *CacheService {
 	}
 	cb := circuitbreaker.New(cbConfig)
 
-	// ✅ Resolver logger
+	//  Resolver logger
 	serviceLogger := resolveServiceLogger(cfg)
 
 	return &CacheService{
-		Client:         redisClient,   // ✅ Cliente específico
-		circuitBreaker: cb,            // ✅ CB específico
-		logger:         serviceLogger, // ✅ Logger inyectado
-		config:         cfg,           // ✅ Config específica
+		Client:         redisClient,   //  Cliente específico
+		circuitBreaker: cb,            //  CB específico
+		logger:         serviceLogger, //  Logger inyectado
+		config:         cfg,           //  Config específica
 	}
 }
 
@@ -184,7 +184,7 @@ func (c *CacheService) Delete(ctx context.Context, keys ...string) error {
 	})
 }
 
-// ✅ ===== HELPERS PARA LOGGING =====
+//  ===== HELPERS PARA LOGGING =====
 
 // executeRedisOperation ejecuta una operación Redis con logging (funciones globales)
 func executeRedisOperation(ctx context.Context, operation, key string, fn func() error) error {

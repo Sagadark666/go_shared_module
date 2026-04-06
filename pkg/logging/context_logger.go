@@ -26,10 +26,10 @@ func WithFieldsContext(ctx context.Context, fields map[string]interface{}) conte
 	return WithContext(ctx, logger.WithFields(fields))
 }
 
-// ✅ Logger global por defecto con SmartFormatter
+//  Logger global por defecto con SmartFormatter
 var DefaultLogger = New(Config{
 	Level:       DEBUG, // Cambiar a DEBUG para ver más detalles en desarrollo
 	Output:      os.Stdout,
-	Formatter:   NewSmartFormatter(), // ✅ Usa SmartFormatter automáticamente
+	Formatter:   NewSmartFormatter(), //  Usa SmartFormatter automáticamente
 	CallerDepth: 3,
 })

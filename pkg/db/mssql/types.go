@@ -16,7 +16,7 @@ type DBConfig struct {
 	Password string
 	Port     int
 
-	// ✅ NUEVO: Configuración de logging (opcional)
+	//  NUEVO: Configuración de logging (opcional)
 	Logger                 *logging.Logger `optional:"true"`
 	ServiceName            string          `default:"unknown"`
 	ComponentName          string          `default:"database"`
@@ -37,9 +37,9 @@ type DBManager struct {
 	connections     map[string]*sql.DB
 	configs         map[string]*DBConfig
 	circuitBreakers map[string]*circuitbreaker.Breaker
-	loggers         map[string]*logging.Logger // ✅ NUEVO: Logger por conexión
+	loggers         map[string]*logging.Logger //  NUEVO: Logger por conexión
 	mu              sync.RWMutex
 
-	// ✅ NUEVO: Logger global del manager
+	//  NUEVO: Logger global del manager
 	logger *logging.Logger
 }

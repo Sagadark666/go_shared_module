@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// ✅ Helpers para variables de entorno
+//  Helpers para variables de entorno
 func GetEnv(key, defaultValue string) string {
 	if value := os.Getenv(key); value != "" {
 		return value
@@ -67,7 +67,7 @@ func GetEnvList(key string, defaultValue []string) []string {
 	return result
 }
 
-// ✅ Helpers para validación de entorno
+//  Helpers para validación de entorno
 func IsProduction() bool {
 	return GetEnv("ENVIRONMENT", "development") == "production"
 }
