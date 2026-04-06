@@ -52,14 +52,7 @@ func (c *Context) ShouldBindJSON(obj interface{}) error {
 
 //  Método para obtener parámetros de la URL
 func (c *Context) Param(key string) string {
-	// Esto dependería de cómo el router maneja los parámetros
-	// Por ahora, simple implementación
-	if val, ok := c.Get("param_" + key); ok {
-		if str, ok := val.(string); ok {
-			return str
-		}
-	}
-	return ""
+	return c.Request.PathValue(key)
 }
 
 //  Método para obtener query parameters
