@@ -10,7 +10,7 @@ type BaseConfig struct {
 	LogLevel    string           `json:"log_level"`
 	Database    DatabaseConfig   `json:"database"`
 	Redis       RedisConfig      `json:"redis"`
-	Queue       QueueConfig      `json:"queue"`
+	Queue       QueueRedisConfig `json:"queue"`
 	Resolution  ResolutionConfig `json:"resolution"`
 	ServiceName string           `json:"service_name"`
 	HTTPClient  HTTPClientConfig `json:"http_client"`
@@ -64,7 +64,7 @@ type CircuitBreaker struct {
 	TimeoutSeconds  time.Duration `json:"timeout"`
 }
 
-type QueueConfig struct {
+type QueueRedisConfig struct {
 	Name                  string `json:"name"`
 	DetailedLogging       string `json:"detailed_logging"`
 	ErrorLogging          string `json:"error_logging"`

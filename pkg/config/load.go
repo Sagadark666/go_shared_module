@@ -10,14 +10,14 @@ import (
 	"time"
 )
 
-//  ConfigLoader interface para extensibilidad
+// ConfigLoader interface para extensibilidad
 type ConfigLoader interface {
 	LoadBase() (*BaseConfig, error)
 	Validate(config interface{}) error
 	LoadEnvFile(filename string) error
 }
 
-//  DefaultConfigLoader implementación estándar
+// DefaultConfigLoader implementación estándar
 type DefaultConfigLoader struct {
 	envLoaded bool
 	envFile   string
@@ -30,7 +30,7 @@ func NewDefaultConfigLoader() *DefaultConfigLoader {
 	}
 }
 
-//  LoadEnvFile carga variables desde archivo .env
+// LoadEnvFile carga variables desde archivo .env
 func (l *DefaultConfigLoader) LoadEnvFile(filename string) error {
 	if l.envLoaded {
 		return nil // Ya cargado
@@ -115,13 +115,13 @@ func (l *DefaultConfigLoader) LoadEnvFile(filename string) error {
 	return nil
 }
 
-//  logLoadedConfig muestra la configuración cargada (sin credentials)
+// logLoadedConfig muestra la configuración cargada (sin credentials)
 func (l *DefaultConfigLoader) logLoadedConfig(cfg *BaseConfig) {
 	fmt.Printf("\n📋 === CONFIGURACIÓN CARGADA ===\n")
 	fmt.Printf("🌍 Entorno: %s\n", cfg.Environment)
 }
 
-//  Helper para enmascarar passwords en logs
+// Helper para enmascarar passwords en logs
 func maskPassword(password string) string {
 	if password == "" {
 		return "[NO SET]"
@@ -132,7 +132,7 @@ func maskPassword(password string) string {
 	return password[:2] + strings.Repeat("*", len(password)-2)
 }
 
-//  LoadBase carga la configuración con prioridad: ENV > .env > defaults
+// LoadBase carga la configuración con prioridad: ENV > .env > defaults
 func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 	//  1. Cargar archivo .env primero (si existe)
 	if err := l.LoadEnvFile(l.envFile); err != nil {
@@ -199,7 +199,7 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 			},
 		},
 
-		Queue: QueueConfig{
+		Queue: QueueRedisConfig{
 			Name:                  GetEnv("QUEUE_NAME", "DefaultQueue"),
 			DetailedLogging:       GetEnv("QUEUE_ENABLE_DETAILED_LOGGING", "false"),
 			ErrorLogging:          GetEnv("QUEUE_ENABLE_ERROR_LOGGING", "true"),
@@ -241,7 +241,7 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 	return cfg, nil
 }
 
-//  Validate configuración base
+// Validate configuración base
 func (l *DefaultConfigLoader) Validate(config interface{}) error {
 	cfg, ok := config.(*BaseConfig)
 	if !ok {

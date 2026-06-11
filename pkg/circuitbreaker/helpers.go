@@ -113,8 +113,8 @@ func RedisConfig(name string) *Config {
 	}
 }
 
-// QueueConfig creates a configuration suitable for queue operations
-func QueueConfig(name string) *Config {
+// QueueRedisConfig creates a configuration suitable for queue operations
+func QueueRedisConfig(name string) *Config {
 	return &Config{
 		Name:            name,
 		MaxFailures:     5,

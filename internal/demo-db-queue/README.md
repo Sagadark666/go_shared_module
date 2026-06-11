@@ -52,7 +52,7 @@ serviceLogger := logging.DefaultLogger.WithFields(map[string]interface{}{
     "version": "1.2.3",
 })
 
-queueConfig := &queue.QueueConfig{
+QueueRedisConfig := &queue.QueueRedisConfig{
     RedisClient:               client,
     Logger:                    serviceLogger,
     ServiceName:               "payment-service",
@@ -62,7 +62,7 @@ queueConfig := &queue.QueueConfig{
     EnableCircuitBreakerLogging: true, // Log CB events
 }
 
-advancedQueue := queue.NewQueue("payments", queueConfig)
+advancedQueue := queue.NewQueue("payments", QueueRedisConfig)
 ```
 
 **Resultado**: Logs estructurados con contexto del servicio y operaciones detalladas.
@@ -203,14 +203,14 @@ logger := logging.DefaultLogger.WithFields(map[string]interface{}{
     "version": os.Getenv("APP_VERSION"),
 })
 
-queueConfig := &queue.QueueConfig{
+QueueRedisConfig := &queue.QueueRedisConfig{
     RedisClient:          redisClient,
     Logger:               logger,
     ServiceName:          "notification-service",
     EnableDetailedLogging: true, // En desarrollo
 }
 
-notificationQueue := queue.NewQueue("notifications", queueConfig)
+notificationQueue := queue.NewQueue("notifications", QueueRedisConfig)
 ```
 
 ## ✅ Ventajas de esta Implementación

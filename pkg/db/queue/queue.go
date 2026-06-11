@@ -4,10 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
+
 	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/circuitbreaker"
 	sharedConfig "dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/config"
 	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/logging"
-	"time"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -17,12 +18,12 @@ type Queue struct {
 	Name           string
 	client         *redis.Client
 	circuitBreaker *circuitbreaker.Breaker
-	logger         *logging.Logger //  Logger integrado
-	config         *QueueConfig    //  Configuración
+	logger         *logging.Logger   //  Logger integrado
+	config         *QueueRedisConfig //  Configuración
 }
 
-// QueueConfig configura el comportamiento de la cola
-type QueueConfig struct {
+// QueueRedisConfig configura el comportamiento de la cola
+type QueueRedisConfig struct {
 	// Redis connection
 	RedisClient *redis.Client
 
@@ -43,7 +44,7 @@ type QueueConfig struct {
 
 // New crea una nueva instancia de cola (mantiene compatibilidad con worker.go)
 func New(name string, client *redis.Client) *Queue {
-	return NewQueue(name, &QueueConfig{
+	return NewQueue(name, &QueueRedisConfig{
 		RedisClient:                 client,
 		ServiceName:                 sharedConfig.GetEnv("SERVICE_NAME", "unknown"),
 		ComponentName:               "queue",
@@ -58,9 +59,9 @@ func New(name string, client *redis.Client) *Queue {
 }
 
 // NewQueue crea una nueva instancia de cola con circuit breaker transparente
-func NewQueue(name string, config *QueueConfig) *Queue {
+func NewQueue(name string, config *QueueRedisConfig) *Queue {
 	if config == nil {
-		config = &QueueConfig{
+		config = &QueueRedisConfig{
 			ServiceName:                 sharedConfig.GetEnv("SERVICE_NAME", "unknown"),
 			ComponentName:               "queue",
 			EnableDetailedLogging:       sharedConfig.GetEnv("QUEUE_ENABLE_DETAILED_LOGGING", "false") == "true",
@@ -119,8 +120,8 @@ func NewQueue(name string, config *QueueConfig) *Queue {
 	return queue
 }
 
-//  Resolver logger con fallback
-func resolveLogger(config *QueueConfig) *logging.Logger {
+// Resolver logger con fallback
+func resolveLogger(config *QueueRedisConfig) *logging.Logger {
 	if config.Logger != nil {
 		return config.Logger.WithFields(map[string]interface{}{
 			"component": config.ComponentName,

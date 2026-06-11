@@ -1022,7 +1022,7 @@ type Queue struct {
     client         *redis.Client
     circuitBreaker *circuitbreaker.Breaker
     logger         *logging.Logger
-    config         *QueueConfig
+    config         *QueueRedisConfig
 }
 ```
 
@@ -1037,9 +1037,9 @@ type Queue struct {
 
 ---
 
-#### **QueueConfig**
+#### **QueueRedisConfig**
 ```go
-type QueueConfig struct {
+type QueueRedisConfig struct {
     RedisClient                 *redis.Client
     Logger                      *logging.Logger
     ServiceName                 string
@@ -1156,12 +1156,12 @@ func New(name string, client *redis.Client) *Queue
 
 #### **NewQueue()**
 ```go
-func NewQueue(name string, config *QueueConfig) *Queue
+func NewQueue(name string, config *QueueRedisConfig) *Queue
 ```
 
 **Parámetros de entrada**: 
 - `name string`: Nombre de la cola
-- `config *QueueConfig`: Configuración personalizada
+- `config *QueueRedisConfig`: Configuración personalizada
 
 **Parámetros de salida**: `*Queue`
 **Descripción**: Crea una nueva instancia de cola con circuit breaker transparente y configuración completa.
@@ -1197,11 +1197,11 @@ func WorkerOptionsWithCallbacks(onSuccess func(item interface{}), onError func(i
 
 #### **resolveLogger()**
 ```go
-func resolveLogger(config *QueueConfig) *logging.Logger
+func resolveLogger(config *QueueRedisConfig) *logging.Logger
 ```
 
 **Parámetros de entrada**: 
-- `config *QueueConfig`: Configuración de la cola
+- `config *QueueRedisConfig`: Configuración de la cola
 
 **Parámetros de salida**: `*logging.Logger`
 **Descripción**: Función privada que resuelve qué logger usar con fallback inteligente.
@@ -1518,7 +1518,7 @@ queue.StartWorker(ctx, processor, &MyJob{}, options)
 ### **Cola con Configuración Avanzada**
 ```go
 // Configuración personalizada
-config := &queue.QueueConfig{
+config := &queue.QueueRedisConfig{
     RedisClient:                 client,
     Logger:                      myLogger,
     EnableDetailedLogging:       true,
@@ -4577,9 +4577,9 @@ func RedisConfig(name string) *Config
 
 ---
 
-#### **QueueConfig()**
+#### **QueueRedisConfig()**
 ```go
-func QueueConfig(name string) *Config
+func QueueRedisConfig(name string) *Config
 ```
 
 **Parámetros de entrada**: 
@@ -4911,7 +4911,7 @@ type BaseConfig struct {
     LogLevel    string           `json:"log_level"`
     Database    DatabaseConfig   `json:"database"`
     Redis       RedisConfig      `json:"redis"`
-    Queue       QueueConfig      `json:"queue"`
+    Queue       QueueRedisConfig      `json:"queue"`
     Resolution  ResolutionConfig `json:"resolution"`
     ServiceName string           `json:"service_name"`
     HTTPClient  HTTPClientConfig `json:"http_client"`
@@ -4979,9 +4979,9 @@ type RedisConfig struct {
 
 ---
 
-#### **QueueConfig**
+#### **QueueRedisConfig**
 ```go
-type QueueConfig struct {
+type QueueRedisConfig struct {
     Host     string `json:"host"`
     Port     int    `json:"port"`
     User     string `json:"user"`
@@ -5290,7 +5290,7 @@ func getEnvInt(key string, defaultValue int) int
 ### ✅ **Configuración de Servicios**
 - DatabaseConfig para conexiones SQL Server
 - RedisConfig con pool de conexiones
-- QueueConfig para RabbitMQ
+- QueueRedisConfig para RabbitMQ
 - ResolutionConfig para módulo de resolución
 - Configuración centralizada de observabilidad
 

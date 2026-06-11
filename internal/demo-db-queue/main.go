@@ -118,7 +118,7 @@ func demoWithCustomLogger() {
 	})
 
 	//  Configuración avanzada
-	queueConfig := &queue.QueueConfig{
+	QueueRedisConfig := &queue.QueueRedisConfig{
 		RedisClient:                 client,
 		Logger:                      serviceLogger,
 		ServiceName:                 "payment-service",
@@ -129,7 +129,7 @@ func demoWithCustomLogger() {
 		CircuitBreakerEnabled:       true,
 	}
 
-	advancedQueue := queue.NewQueue("demo-advanced", queueConfig)
+	advancedQueue := queue.NewQueue("demo-advanced", QueueRedisConfig)
 
 	ctx := context.Background()
 
@@ -293,7 +293,7 @@ func demoEnvironmentControl() {
 	}
 }
 
-//  Helper functions
+// Helper functions
 func getEnv(key, defaultValue string) string {
 	if value, exists := os.LookupEnv(key); exists {
 		return value
