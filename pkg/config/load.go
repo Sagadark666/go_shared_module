@@ -233,6 +233,18 @@ func (l *DefaultConfigLoader) LoadBase() (*BaseConfig, error) {
 			EnableSlowRequestLogging: GetEnvBool("HTTP_ENABLE_SLOW_REQUEST_LOGGING", true),
 			SlowRequestThreshold:     time.Duration(GetEnvInt("HTTP_SLOW_REQUEST_THRESHOLD_MS", 2000)) * time.Millisecond,
 		},
+
+		MongoDB: MongoDBConfig{
+			Host:           GetEnv("MONGODB_HOST", "localhost"),
+			Port:           GetEnvInt("MONGODB_PORT", 27017),
+			User:           GetEnv("MONGODB_USER", ""),
+			Password:       GetEnv("MONGODB_PASSWORD", ""),
+			Database:       GetEnv("MONGODB_DATABASE", "default"),
+			PoolSize:       uint64(GetEnvInt("MONGODB_POOL_SIZE", 10)),
+			ConnectTimeout: GetEnvInt("MONGODB_CONNECT_TIMEOUT", 5),
+			MaxRetries:     GetEnvInt("MONGODB_MAX_RETRIES", 3),
+			LoggingEnable:  GetEnvBool("MONGODB_LOGGING_ENABLE", false),
+		},
 	}
 
 	//  5. Log de configuración cargada (sin passwords)

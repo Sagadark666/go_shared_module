@@ -11,6 +11,7 @@ type BaseConfig struct {
 	Database    DatabaseConfig   `json:"database"`
 	Redis       RedisConfig      `json:"redis"`
 	Queue       QueueRedisConfig `json:"queue"`
+	MongoDB     MongoDBConfig    `json:"mongodb"`
 	Resolution  ResolutionConfig `json:"resolution"`
 	ServiceName string           `json:"service_name"`
 	HTTPClient  HTTPClientConfig `json:"http_client"`
@@ -100,4 +101,17 @@ type HTTPClientConfig struct {
 	EnableRequestLogging     bool          `json:"enable_request_logging"`
 	EnableSlowRequestLogging bool          `json:"enable_slow_request_logging"`
 	SlowRequestThreshold     time.Duration `json:"slow_request_threshold"`
+}
+
+type MongoDBConfig struct {
+	URI            string // Opcional: si prefieres URI completa
+	Host           string
+	Port           int
+	User           string
+	Password       string
+	Database       string
+	PoolSize       uint64
+	ConnectTimeout int // segundos
+	MaxRetries     int
+	LoggingEnable  bool
 }
