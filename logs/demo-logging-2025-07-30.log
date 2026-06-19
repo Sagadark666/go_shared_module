@@ -1,0 +1,9 @@
+19:37:04.347 [32mℹ️ [INFO][0m [90mmain.go:160[0m
+  📝 Este log va SOLO al archivo
+
+19:37:04.348 [32mℹ️ [INFO][0m [90mmain.go:160[0m
+  📝 Este log va al archivo Y a la consola
+  🔍 Fields:
+     • destination: file_and_console
+     • rotation: daily
+
