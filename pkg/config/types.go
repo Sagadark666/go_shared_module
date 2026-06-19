@@ -5,17 +5,19 @@ import (
 )
 
 type BaseConfig struct {
-	Environment string           `json:"environment"`
-	Port        string           `json:"port"`
-	LogLevel    string           `json:"log_level"`
-	Database    DatabaseConfig   `json:"database"`
-	Redis       RedisConfig      `json:"redis"`
-	Queue       QueueRedisConfig `json:"queue"`
-	MongoDB     MongoDBConfig    `json:"mongodb"`
-	Resolution  ResolutionConfig `json:"resolution"`
-	ServiceName string           `json:"service_name"`
-	HTTPClient  HTTPClientConfig `json:"http_client"`
-	API         APIConfig        `json:"api"`
+	Environment  string           `json:"environment"`
+	Port         string           `json:"port"`
+	LogLevel     string           `json:"log_level"`
+	Database     DatabaseConfig   `json:"database"`
+	Security     Security         `json:"security"`
+	Redis        RedisConfig      `json:"redis"`
+	Queue        QueueRedisConfig `json:"queue"`
+	MongoDB      MongoDBConfig    `json:"mongodb"`
+	Resolution   ResolutionConfig `json:"resolution"`
+	ServiceName  string           `json:"service_name"`
+	HTTPClient   HTTPClientConfig `json:"http_client"`
+	API          APIConfig        `json:"api"`
+	ExternalAPIs ExternalAPIs     `json:"external_apis"`
 }
 
 type APIConfig struct {
@@ -46,25 +48,37 @@ type DatabaseConfig struct {
 	Password string `json:"password"`
 }
 
+type Security struct {
+	PrivateSecurity PrivateSecurity `json:"private_security"`
+	PublicSecurity  PublicSecurity  `json:"public_security"`
+}
+
+type PrivateSecurity struct {
+	PrivateKey    string `json:"private_key"`
+	SigningMethod string `json:"signing_method"`
+}
+
+type PublicSecurity struct{}
+
 type RedisConfig struct {
-	Host                     string         `json:"host"`
-	Address                  string         `json:"address"`
-	Port                     int            `json:"port"`
-	Password                 string         `json:"password"`
-	Database                 int            `json:"database"`
-	PoolSize                 int            `json:"pool_size"`
+	Host     string `json:"host"`
+	Address  string `json:"address"`
+	Port     int    `json:"port"`
+	Password string `json:"password"`
+	Database int    `json:"database"`
+	PoolSize int    `json:"pool_size"`
+
 	CircuitBreaker           CircuitBreaker `json:"circuit_breaker"`
-	LoggingSlowOpEnable      bool           `json:"logging_slow_op_enable"`
 	LoggingEnable            bool           `json:"logging_enable"`
+	LoggingSlowOpEnable      bool           `json:"logging_slow_op_enable"`
 	LoggingSlowOpThresholdMs int            `json:"logging_slow_op_threshold_ms"`
 }
 
 type CircuitBreaker struct {
-	MaxRequests     int           `json:"max_requests"`
-	IntervalSeconds time.Duration `json:"interval"`
-	TimeoutSeconds  time.Duration `json:"timeout"`
+	MaxRequests     int `json:"max_requests"`
+	IntervalSeconds int `json:"interval_seconds"`
+	TimeoutSeconds  int `json:"timeout_seconds"`
 }
-
 type QueueRedisConfig struct {
 	Name                  string `json:"name"`
 	DetailedLogging       string `json:"detailed_logging"`
@@ -114,4 +128,26 @@ type MongoDBConfig struct {
 	ConnectTimeout int // segundos
 	MaxRetries     int
 	LoggingEnable  bool
+}
+
+type ExternalAPIs struct {
+	OrchestratorAPI OrchestratorAPI
+	CatalogAPI      CatalogAPI
+}
+
+type OrchestratorAPI struct {
+	URL  string
+	Port string
+	API  string
+}
+
+type CatalogAPI struct {
+	URL           string
+	Registraduria CatalogService
+	Documentos    CatalogService
+	Sit           CatalogService
+}
+type CatalogService struct {
+	URI  string
+	Port string
 }
