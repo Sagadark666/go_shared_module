@@ -38,7 +38,7 @@ docker run -it --rm \
 docker stop demo-sql-primary
 
 # USO:
-# Ejecutar desde la raíz del módulo shared_module:
+# Ejecutar desde la raíz del módulo go_shared_module:
 #   bash scripts/run-demo-db-mssql.sh [DB_HOST] [DB_NAME] [DB_PASSWORD]
 # Ejemplo:
 #   bash scripts/run-demo-db-mssql.sh localhost db_name yourStrongPassword

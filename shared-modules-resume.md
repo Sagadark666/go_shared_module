@@ -5524,10 +5524,10 @@ case config.IsStaging():
 
 **Versión Actual**: 1.0.0
 **Última Actualización**: Agosto 2025
-**Compatibilidad**: Go 1.19+
+**Compatibilidad**: Go 1.26.0+
 **Dependencias**: 
 - `github.com/microsoft/go-mssqldb`
 - `github.com/redis/go-redis/v9`
-- `shared-module/pkg/circuitbreaker`
-- `shared-module/pkg/logging`
+- `github.com/Sagadark666/go_shared_module/pkg/circuitbreaker`
+- `github.com/Sagadark666/go_shared_module/pkg/logging`
 ```

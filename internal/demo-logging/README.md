@@ -19,6 +19,23 @@ Este demo demuestra **todas las capacidades** del sistema de logging del shared 
 - **🪝 Hooks**: Procesamiento personalizado de logs (alertas, métricas)
 - **📁 Rotación de Archivos**: Logs a archivos con rotación diaria
 
+## 🏗️ Mensajes y campos estructurados
+
+Los métodos `Debug`, `Info`, `Warn`, `Error` y `Fatal` conservan semántica
+`fmt.Sprintf`. Los campos se agregan por separado con `WithFields` o `With`:
+
+```go
+logger.Info("Service %s started on port %d", "api", 8080)
+logger.With("method", "GET", "status", 200).Info("HTTP request")
+```
+
+`With` devuelve un logger derivado, conserva los campos heredados y permite
+sobrescribir claves sin modificar el logger original. Una cantidad impar de
+argumentos o una clave que no sea string rechaza todo el lote: informa el error
+por stderr sin imprimir los valores y devuelve un logger derivado con los
+campos heredados. No provoca panic ni adjunta pares parciales. Los formatters
+siguen recibiendo los campos mediante `LogEntry.Fields`.
+
 ## 🚀 Ejecutar el Demo
 
 ```bash

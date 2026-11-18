@@ -5,7 +5,7 @@ Este demo muestra cómo usar el paquete `pkg/circuitbreaker` para implementar to
 ## Cómo ejecutar
 
 ```sh
-cd shared_module
+cd go_shared_module
 GO111MODULE=on go run ./internal/demo-circuitbreaker/main.go
 ```
 

@@ -3,7 +3,7 @@
 # Circuit Breaker Test Script
 echo "🔧 Building Circuit Breaker Demo..."
 
-# Go to shared_module directory
+# Go to go_shared_module directory
 cd "$(dirname "$0")"
 
 # Build the demo

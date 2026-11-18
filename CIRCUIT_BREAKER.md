@@ -165,7 +165,7 @@ case circuitbreaker.StateHalfOpen:
 ### Error Handling
 
 ```go
-import "shared-module/pkg/circuitbreaker"
+import "github.com/Sagadark666/go_shared_module/pkg/circuitbreaker"
 
 response, err := client.Get(ctx, url)
 if err != nil {

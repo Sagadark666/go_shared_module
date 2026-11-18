@@ -34,7 +34,7 @@ Este demo demuestra paso a paso todas las funcionalidades implementadas en el pa
 ```bash
 # 1. SQL Server ejecutándose (local o remoto)
 # 2. Variables de entorno configuradas (opcional)
-# 3. Go 1.19+ instalado
+# 3. Go 1.26.0+ instalado
 ```
 
 ### **Variables de Entorno Opcionales**
@@ -60,9 +60,31 @@ export DB_ENABLE_SLOW_QUERY_LOGGING="true"
 
 ### **Ejecutar Demo**
 ```bash
-cd shared_module/internal/demo-db-mssql
+cd go_shared_module/internal/demo-db-mssql
 go run main.go
 ```
+
+## 🧪 **Pruebas de integración aisladas**
+
+El demo mantiene su configuración manual. La prueba automatizada de
+`pkg/db/mssql` usa un contenedor desechable y no requiere ese servidor externo.
+
+Desde la raíz del repositorio, con un runtime compatible con Docker disponible:
+
+```bash
+GOWORK=off go test -tags=integration -run '^TestDBManager_ConnectAndTx$' -count=1 -timeout=10m -v ./pkg/db/mssql
+```
+
+La imagen fijada es `mcr.microsoft.com/mssql/server:2022-CU18-ubuntu-22.04`.
+La prueba acepta explícitamente su EULA, usa Developer edition, genera una
+contraseña temporal, obtiene un puerto dinámico, verifica disponibilidad SQL y
+crea una base aislada. `t.Cleanup` cierra conexiones y elimina la base y el
+contenedor incluso si una aserción falla. No hay fallback a `localhost:1433`.
+
+Las pruebas normales (`GOWORK=off go test ./...`) no inician contenedores.
+Las pruebas solicitadas con `integration` fallan si falta infraestructura,
+en lugar de omitirse. Consulte [la guía de pruebas](../../README.md#testing)
+para requisitos, límites de tiempo, repetición y bloqueos de validación conocidos.
 
 ## 📋 **Pasos del Demo Explicados**
 

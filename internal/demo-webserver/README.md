@@ -5,7 +5,7 @@ Este demo muestra cómo usar el paquete `pkg/webserver` desde el caso más simpl
 ## Cómo ejecutar
 
 ```sh
-cd shared_module
+cd go_shared_module
 GO111MODULE=on go run ./internal/demo-webserver/main.go
 ```
 

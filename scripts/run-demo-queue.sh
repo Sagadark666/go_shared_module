@@ -34,7 +34,7 @@ docker run -it --rm \
 docker stop $REDIS_CONTAINER_NAME
 
 # USO:
-# Ejecutar desde la raíz del módulo shared_module:
+# Ejecutar desde la raíz del módulo go_shared_module:
 #   bash scripts/run-demo-queue.sh [REDIS_PASSWORD] [REDIS_PORT]
 # Ejemplo:
 #   bash scripts/run-demo-queue.sh "" 6379

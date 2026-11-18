@@ -3,7 +3,7 @@ REM Circuit Breaker Test Script for Windows
 
 echo 🔧 Building Circuit Breaker Demo...
 
-REM Go to shared_module directory
+REM Go to go_shared_module directory
 cd /d "%~dp0\.."
 
 REM Build the demo

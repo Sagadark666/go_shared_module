@@ -1,6 +1,6 @@
 # 🚀 Demo: Queue Package con Logging Integrado
 
-Este demo demuestra cómo usar el paquete `shared_module/pkg/db/queue` con **logging estructurado integrado** de manera **transparente** para los desarrolladores.
+Este demo demuestra cómo usar el paquete `github.com/Sagadark666/go_shared_module/pkg/db/queue` con **logging estructurado integrado** de manera **transparente** para los desarrolladores.
 
 ## 🎯 Características Demostradas
 

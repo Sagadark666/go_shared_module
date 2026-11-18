@@ -29,7 +29,7 @@ Este demo muestra las capacidades del paquete `httpclient` con logging transpare
 ## 🛠️ **Ejecutar el Demo**
 
 ```bash
-cd shared_module
+cd go_shared_module
 go run ./internal/demo-httpclient/main.go
 ```
 
