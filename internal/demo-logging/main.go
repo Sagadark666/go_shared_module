@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/logging"
+	"github.com/Sagadark666/go_shared_module/pkg/logging"
 )
 
 func main() {
@@ -209,7 +209,7 @@ func demoStructuredLogging() {
 	})
 
 	// Diferentes niveles de log
-	logger.Debug("Debug: Variable value", "debug_value", 42)
+	logger.With("debug_value", 42).Debug("Debug: Variable value")
 	logger.Info("Info: Service started at %s", time.Now().Format(time.RFC3339))
 	logger.Warn("Warning: High memory usage detected")
 	logger.Error("Error: Failed to connect to database")
@@ -288,7 +288,7 @@ func processPayment(ctx context.Context) {
 	})
 
 	logging.FromContext(ctx).Info("Processing payment authorization")
-	logging.FromContext(ctx).Error("Payment authorization failed", "error", "insufficient_funds")
+	logging.FromContext(ctx).With("error", "insufficient_funds").Error("Payment authorization failed")
 }
 
 func demoHooks() {

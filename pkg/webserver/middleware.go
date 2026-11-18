@@ -14,14 +14,14 @@ func (s *Server) loggingMiddleware() MiddlewareFunc {
 
 			defer func() {
 				duration := time.Since(start)
-				s.logger.Info("Petición HTTP",
+				s.logger.With(
 					"method", r.Method,
 					"path", r.URL.Path,
 					"status", ww.status,
 					"duration", duration,
 					"ip", r.RemoteAddr,
 					"user_agent", r.UserAgent(),
-				)
+				).Info("Petición HTTP")
 			}()
 
 			next.ServeHTTP(ww, r)

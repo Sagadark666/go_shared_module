@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/httpclient"
-	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/logging"
+	"github.com/Sagadark666/go_shared_module/pkg/httpclient"
+	"github.com/Sagadark666/go_shared_module/pkg/logging"
 	"time"
 )
 

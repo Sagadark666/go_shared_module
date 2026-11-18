@@ -31,7 +31,7 @@ var levelNames = []string{
 
 // Logger es la estructura principal
 type Logger struct {
-	mu          sync.Mutex
+	mu          *sync.Mutex
 	level       Level
 	out         io.Writer
 	formatter   Formatter
@@ -60,6 +60,7 @@ func New(config Config) *Logger {
 	}
 
 	return &Logger{
+		mu:          &sync.Mutex{},
 		level:       config.Level,
 		out:         config.Output,
 		formatter:   config.Formatter,
@@ -69,6 +70,11 @@ func New(config Config) *Logger {
 
 // WithFields crea un nuevo logger con campos adicionales
 func (l *Logger) WithFields(fields map[string]interface{}) *Logger {
+	// Derived loggers share their output/formatter lock while retaining
+	// independent level snapshots and immutable copied field maps.
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
 	newFields := make(map[string]interface{})
 	for k, v := range l.fields {
 		newFields[k] = v
@@ -78,12 +84,37 @@ func (l *Logger) WithFields(fields map[string]interface{}) *Logger {
 	}
 
 	return &Logger{
+		mu:          l.mu,
 		level:       l.level,
 		out:         l.out,
 		formatter:   l.formatter,
 		fields:      newFields,
 		callerDepth: l.callerDepth,
 	}
+}
+
+// With derives a logger with alternating string keys and values. Like WithFields,
+// inherited fields are copied and later keys override earlier values.
+//
+// Invalid input (odd argument count or a non-string key) rejects the entire batch,
+// writes a diagnostic to stderr without argument values, and returns a derived
+// logger containing only the inherited fields. It never panics for malformed
+// pairs, attaches partial fields, or mutates the receiver.
+func (l *Logger) With(args ...any) *Logger {
+	if len(args)%2 != 0 {
+		fmt.Fprintf(os.Stderr, "logging.With: expected key/value pairs, got %d arguments; no fields attached\n", len(args))
+		return l.WithFields(nil)
+	}
+	fields := make(map[string]interface{}, len(args)/2)
+	for i := 0; i < len(args); i += 2 {
+		key, ok := args[i].(string)
+		if !ok {
+			fmt.Fprintf(os.Stderr, "logging.With: key at argument %d must be a string (got %T); no fields attached\n", i, args[i])
+			return l.WithFields(nil)
+		}
+		fields[key] = args[i+1]
+	}
+	return l.WithFields(fields)
 }
 
 // SetLevel cambia el nivel de log
@@ -95,7 +126,10 @@ func (l *Logger) SetLevel(level Level) {
 
 // Log registra un mensaje
 func (l *Logger) log(level Level, msg string, args ...interface{}) {
-	if level < l.level {
+	l.mu.Lock()
+	enabled := level >= l.level
+	l.mu.Unlock()
+	if !enabled {
 		return
 	}
 
@@ -132,6 +166,8 @@ func (l *Logger) log(level Level, msg string, args ...interface{}) {
 	}
 }
 
+// Level methods use fmt.Sprintf semantics. Attach structured fields separately
+// using WithFields or With; variadic arguments are never treated as fields.
 // Métodos para cada nivel
 func (l *Logger) Debug(msg string, args ...interface{}) {
 	l.log(DEBUG, msg, args...)

@@ -94,7 +94,7 @@ func TestSmartFormatterEnvironmentDetection(t *testing.T) {
 }
 
 // ExampleSmartFormatter_DevelopmentMode muestra el uso en modo desarrollo
-func ExampleSmartFormatter_DevelopmentMode() {
+func ExampleSmartFormatter_developmentMode() {
 	// Forzar modo desarrollo
 	os.Setenv("ENV", "development")
 
@@ -115,7 +115,7 @@ func ExampleSmartFormatter_DevelopmentMode() {
 }
 
 // ExampleSmartFormatter_ProductionMode muestra el uso en modo producción
-func ExampleSmartFormatter_ProductionMode() {
+func ExampleSmartFormatter_productionMode() {
 	// Forzar modo producción
 	os.Setenv("ENV", "production")
 
@@ -136,7 +136,7 @@ func ExampleSmartFormatter_ProductionMode() {
 }
 
 // ExampleSmartFormatter_DebuggingMode muestra el uso en modo debugging
-func ExampleSmartFormatter_DebuggingMode() {
+func ExampleSmartFormatter_debuggingMode() {
 	// Forzar modo debugging
 	os.Setenv("LOG_PRETTY", "true")
 

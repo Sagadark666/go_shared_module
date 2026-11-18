@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"time"
 
-	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/circuitbreaker"
-	sharedConfig "dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/config"
-	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/logging"
+	"github.com/Sagadark666/go_shared_module/pkg/circuitbreaker"
+	sharedConfig "github.com/Sagadark666/go_shared_module/pkg/config"
+	"github.com/Sagadark666/go_shared_module/pkg/logging"
 
 	"github.com/redis/go-redis/v9"
 )

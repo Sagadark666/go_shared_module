@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/tools"
+	"github.com/Sagadark666/go_shared_module/tools"
 )
 
 // Router maneja el enrutamiento HTTP

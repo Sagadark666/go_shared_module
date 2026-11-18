@@ -10,8 +10,8 @@ import (
 	"syscall"
 	"time"
 
-	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/db/queue"
-	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/logging"
+	"github.com/Sagadark666/go_shared_module/pkg/db/queue"
+	"github.com/Sagadark666/go_shared_module/pkg/logging"
 
 	"github.com/redis/go-redis/v9"
 )

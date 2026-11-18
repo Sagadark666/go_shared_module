@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/circuitbreaker"
-	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/httpclient"
+	"github.com/Sagadark666/go_shared_module/pkg/circuitbreaker"
+	"github.com/Sagadark666/go_shared_module/pkg/httpclient"
 )
 
 func main() {

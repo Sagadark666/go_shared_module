@@ -4,8 +4,8 @@ import (
 	"log"
 	// "os"
 	// "time"
-	// "shared-module/pkg/db/mssql"
-	// "shared-module/pkg/db/redis"
+	// "github.com/Sagadark666/go_shared_module/pkg/db/mssql"
+	// "github.com/Sagadark666/go_shared_module/pkg/db/redis"
 )
 
 func main() {

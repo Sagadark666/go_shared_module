@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	"dev.azure.com/agenciatierras/innovation_team/_git/go_shared_module.git/pkg/webserver"
+	"github.com/Sagadark666/go_shared_module/pkg/webserver"
 )
 
 func main() {
