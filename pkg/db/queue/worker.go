@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 	"log"
-	sharedConfig "github.com/Sagadark666/go_shared_module/pkg/config"
+	"reflect"
 	"time"
 
-	"github.com/Sagadark666/go_shared_module/pkg/circuitbreaker"
+	sharedConfig "github.com/Sagadark666/go_shared_module/pkg/config"
 	"github.com/Sagadark666/go_shared_module/pkg/logging"
 )
 
@@ -84,9 +84,25 @@ func (q *Queue) StartWorker(
 	itemType interface{}, // Ej: &MyJob{}
 	options *WorkerOptions,
 ) {
+	q.StartWorkerWithDone(ctx, processor, itemType, options)
+}
+
+// StartWorkerWithDone starts a legacy worker and closes its result channel only
+// after processing and callbacks have returned. Cancel ctx to stop admission and
+// waits; the context-less Processor cannot be forcibly interrupted. itemType must
+// be a pointer prototype; its type, not its contents, is used for each job.
+func (q *Queue) StartWorkerWithDone(ctx context.Context, processor Processor, itemType interface{}, options *WorkerOptions) <-chan struct{} {
 	if options == nil {
 		options = DefaultWorkerOptions()
 	}
+
+	// Snapshot options so normalization does not mutate caller-owned settings.
+	workerOptions := *options
+	options = &workerOptions
+	if options.PollInterval <= 0 {
+		options.PollInterval = time.Second
+	}
+	done := make(chan struct{})
 
 	//  Resolver logger para el worker
 	workerLogger := options.Logger
@@ -97,6 +113,19 @@ func (q *Queue) StartWorker(
 	}
 
 	go func() {
+		defer close(done)
+		if err := q.validateName(); err != nil {
+			workerLogger.Error("Cannot start worker: %v", err)
+			return
+		}
+		if _, err := newWorkerItem(itemType); err != nil {
+			workerLogger.Error("Cannot start worker: %v", err)
+			return
+		}
+		if processor == nil {
+			workerLogger.Error("Cannot start worker: processor is nil")
+			return
+		}
 		workerID := fmt.Sprintf("worker_%d", time.Now().UnixNano())
 
 		//  Log de inicio del worker
@@ -128,6 +157,7 @@ func (q *Queue) StartWorker(
 			}
 		}
 	}()
+	return done
 }
 
 func (q *Queue) processNextItem(
@@ -156,49 +186,25 @@ func (q *Queue) processNextItem(
 		}
 	}()
 
-	//  Verificar estado del circuit breaker antes de procesar
-	if q.circuitBreaker != nil {
-		state := q.circuitBreaker.GetState()
-		if state == circuitbreaker.StateOpen {
-			if options.EnableWorkerLogging {
-				workerLogger.WithFields(map[string]interface{}{
-					"queue_name":   q.Name,
-					"worker_id":    workerID,
-					"cb_state":     state.String(),
-					"backoff_time": (options.PollInterval * 2).String(),
-				}).Warn("Circuit breaker open, backing off")
-			}
-			time.Sleep(options.PollInterval * 2) // Backoff más largo cuando circuit está abierto
-			return
-		}
-	}
-
-	//  Intentar dequeue
-	item := itemType // Creamos nueva instancia
-	start := time.Now()
-	hasItem, err := q.Dequeue(ctx, options.PollInterval, item)
-	dequeueTime := time.Since(start)
-
-	if err != nil {
-		//  El error ya se loggeó en Dequeue, aquí solo manejamos circuit breaker
-		if q.circuitBreaker != nil {
-			state := q.circuitBreaker.GetState()
-			if state == circuitbreaker.StateOpen && options.EnableWorkerLogging {
-				workerLogger.WithFields(map[string]interface{}{
-					"queue_name": q.Name,
-					"worker_id":  workerID,
-					"cb_state":   state.String(),
-				}).Warn("Circuit breaker opened during dequeue")
-				time.Sleep(options.PollInterval * 2)
-				return
-			}
-		}
-		time.Sleep(options.PollInterval)
+	if ctx.Err() != nil {
 		return
 	}
-
-	if !hasItem {
-		return // No hay elementos, reintentar
+	item, err := newWorkerItem(itemType)
+	if err != nil {
+		workerLogger.Error("Cannot decode worker item: %v", err)
+		return
+	}
+	start := time.Now()
+	// Use nonblocking RPOP and cancelable idle waits. Removal is still destructive.
+	// Always submit through Dequeue's breaker: it owns half-open admission.
+	hasItem, err := q.Dequeue(ctx, 0, item)
+	dequeueTime := time.Since(start)
+	if err != nil || !hasItem {
+		waitForWorker(ctx, options.PollInterval)
+		return
+	}
+	if ctx.Err() != nil {
+		return
 	}
 
 	//  Log de job encontrado
@@ -216,6 +222,9 @@ func (q *Queue) processNextItem(
 	processingStart := time.Now()
 
 	for attempt := 0; attempt <= options.RetryCount; attempt++ {
+		if ctx.Err() != nil {
+			return
+		}
 		attemptStart := time.Now()
 		processingErr = processor(item) //  Pasar puntero para permitir modificaciones
 		attemptDuration := time.Since(attemptStart)
@@ -256,8 +265,14 @@ func (q *Queue) processNextItem(
 					"retry_delay":      options.RetryDelay.String(),
 				}).Warn("Job processing failed, retrying")
 			}
-			time.Sleep(options.RetryDelay)
+			if !waitForWorker(ctx, options.RetryDelay) {
+				return
+			}
 		}
+	}
+
+	if ctx.Err() != nil {
+		return
 	}
 
 	//  Falló definitivamente
@@ -274,5 +289,32 @@ func (q *Queue) processNextItem(
 
 	if options.Callbacks.OnError != nil {
 		options.Callbacks.OnError(item, processingErr) //  Pasar puntero con contexto
+	}
+}
+
+// newWorkerItem creates a zero-valued destination, including pointer-to-map,
+// pointer-to-slice, pointer-to-interface and custom UnmarshalJSON destinations.
+func newWorkerItem(prototype interface{}) (interface{}, error) {
+	t := reflect.TypeOf(prototype)
+	if t == nil || t.Kind() != reflect.Pointer {
+		return nil, fmt.Errorf("worker item type must be a pointer")
+	}
+	return reflect.New(t.Elem()).Interface(), nil
+}
+
+func waitForWorker(ctx context.Context, delay time.Duration) bool {
+	if ctx.Err() != nil {
+		return false
+	}
+	if delay <= 0 {
+		return true
+	}
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return ctx.Err() == nil
 	}
 }

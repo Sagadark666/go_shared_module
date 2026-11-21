@@ -6,7 +6,10 @@
 
 `New(name, *redis.Client)` supplies queue defaults; `NewQueue(name,
 *QueueRedisConfig)` accepts an injected client/logger and explicit logging/breaker
-settings. The Redis client is caller-owned. Names receive a `queue:` prefix.
+settings. The Redis client is caller-owned. Nonempty names receive a `queue:` prefix
+unless already prefixed; existing valid Redis keys retain their names. Short names
+are safe. Constructors retain their pointer-only signatures; an empty name is
+reported as an error by queue operations, before Redis access.
 `LPUSH` plus `BRPOP` provides FIFO removal. Items are JSON-encoded; use a compatible
 destination pointer for decoding. There is no Redis Streams implementation here.
 
@@ -74,10 +77,42 @@ inclusive: up to `RetryCount + 1` processor calls. Callbacks receive the decoded
 pointer, including processor mutations. `WorkerOptionsWithCallbacks` retains
 defaults while installing callbacks; starting with `&WorkerOptions{}` does not.
 
-Cancel the supplied context to stop polling; cancellation cannot forcibly stop
-an arbitrary processor or interrupt every `time.Sleep`. There is no public join
-or worker-close method. The implementation reuses the supplied `itemType` pointer;
-do not share it across concurrent workers. Callback requeue is explicit:
+`StartWorker` keeps its existing signature. For observable completion, use the
+additive `StartWorkerWithDone` method with the same arguments:
+
+```go
+done := q.StartWorkerWithDone(workerCtx, processor, &Job{}, options)
+cancel() // stop admission and interrupt idle/error/retry waits
+<-done   // processor and callbacks have returned; storage is still caller-owned
+```
+
+Workers use nonblocking `Dequeue(ctx, 0, ...)` (RPOP), with cancellation-aware
+polling when empty or on error. Public `Dequeue` still supports BRPOP unchanged.
+Nonpositive worker poll intervals use 1s to avoid a busy loop. Options are copied
+at startup; do not mutate shared logger/client objects concurrently.
+
+The supplied pointer is a **type prototype**, not a destination or default value.
+Each job gets a fresh zero-valued destination of its pointed-to type, including
+maps, slices, interfaces, custom JSON types and typed nil pointer prototypes.
+Prototype contents are not copied. Invalid nonpointer prototypes terminate the
+worker with a log diagnostic and close its completion signal before any dequeue.
+Retries of one job retain that job's processor mutations, as before; distinct jobs
+and workers do not share decoded state.
+
+Cancellation is checked before dequeue and every processor attempt. It interrupts
+idle, retry and breaker-error waits. In-flight Redis I/O remains subject to the
+injected client's context/timeout configuration. A processor already admitted
+cannot be forcibly interrupted: its legacy signature has no context parameter.
+The completion signal stays open until that processor and callbacks return.
+A successful in-flight attempt still invokes OnSuccess; cancellation during a
+failed attempt or its backoff stops further attempts without invoking exhaustion
+OnError. Normal retry exhaustion still invokes OnError once after RetryCount+1
+attempts. Callbacks can also delay termination. No cancellation handshake makes
+context cancellation atomic with a processor starting at the admission boundary.
+
+This remains destructive dequeue: cancellation after a pop can discard an item
+without processing it. No job is reserved or acknowledged durably, and there is
+no automatic requeue on cancellation or processor panic. Callback requeue is explicit:
 `Requeue(ctx)` or `RequeueWithLimit(ctx, maxAttempts)` can be installed as an error
 callback. The bounded variant requires `Retryable` (`GetAttempts() int`,
 `SetAttempts(int)`), increments its stored attempt count, and discards when a
@@ -94,10 +129,14 @@ only on application-owned queues. `GetCircuitBreakerState` and
 
 Errors include JSON encoding/decoding, upstream Redis failure, and open circuits.
 An empty blocking pop is distinct from a transport failure. Repeated Redis errors
-can open a local breaker. The worker checks open state and backs off; its current
-pre-check can keep avoiding dequeue/recovery probes after open, so automatic
-worker recovery must not be treated as guaranteed. Monitor and diagnose the
-instance rather than promising exactly-once processing or guaranteed recovery.
+can open a local breaker. Workers keep submitting attempts through that breaker,
+which admits a half-open probe after its configured recovery interval. Rejected
+or failed attempts wait for the worker poll interval with cancellation support;
+no health call, artificial reset, or bypass is needed. The breaker retains its
+existing probe/success-count rules; the worker adds no new half-open concurrency
+policy. This restores connectivity probing, not lost-job recovery or exactly-once
+processing. Monitor the instance and retain application idempotency where retries
+can repeat side effects.
 
 For missing jobs, inspect decode failures, callback policy, and crash windows.
 For unexpected retries, count initial execution separately from retries. For

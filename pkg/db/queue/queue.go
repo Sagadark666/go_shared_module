@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/Sagadark666/go_shared_module/pkg/circuitbreaker"
@@ -75,7 +76,7 @@ func NewQueue(name string, config *QueueRedisConfig) *Queue {
 	}
 
 	queueName := name
-	if name != "" && name[0:6] != "queue:" {
+	if name != "" && !strings.HasPrefix(name, "queue:") {
 		queueName = fmt.Sprintf("queue:%s", name)
 	}
 
@@ -138,6 +139,9 @@ func resolveLogger(config *QueueRedisConfig) *logging.Logger {
 
 // Enqueue agrega un elemento al final de la cola
 func (q *Queue) Enqueue(ctx context.Context, item interface{}) error {
+	if err := q.validateName(); err != nil {
+		return err
+	}
 	jsonData, err := json.Marshal(item)
 	if err != nil {
 		//  Log de error de serialización
@@ -202,6 +206,9 @@ func (q *Queue) Enqueue(ctx context.Context, item interface{}) error {
 // Dequeue extrae y devuelve el primer elemento de la cola
 // Si timeout > 0, usa BRPOP (blocking), de lo contrario usa RPOP
 func (q *Queue) Dequeue(ctx context.Context, timeout time.Duration, dest interface{}) (bool, error) {
+	if err := q.validateName(); err != nil {
+		return false, err
+	}
 	var result interface{}
 	var err error
 
@@ -422,6 +429,9 @@ func (q *Queue) RequeueWithLimit(ctx context.Context, maxAttempts int) func(item
 
 // Length retorna el número de elementos en la cola
 func (q *Queue) Length(ctx context.Context) (int64, error) {
+	if err := q.validateName(); err != nil {
+		return 0, err
+	}
 	//  Usar circuit breaker si está disponible
 	if q.circuitBreaker != nil {
 		result, err := q.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
@@ -466,6 +476,9 @@ func (q *Queue) IsEmpty(ctx context.Context) (bool, error) {
 
 // Purge elimina todos los elementos de la cola
 func (q *Queue) Purge(ctx context.Context) error {
+	if err := q.validateName(); err != nil {
+		return err
+	}
 	//  Usar circuit breaker si está disponible
 	if q.circuitBreaker != nil {
 		_, err := q.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
@@ -480,6 +493,9 @@ func (q *Queue) Purge(ctx context.Context) error {
 
 // Peek obtiene hasta n elementos del frente de la cola sin eliminarlos
 func (q *Queue) Peek(ctx context.Context, n int64, dest interface{}) error {
+	if err := q.validateName(); err != nil {
+		return err
+	}
 	var values []string
 	var err error
 
@@ -519,6 +535,9 @@ func (q *Queue) Peek(ctx context.Context, n int64, dest interface{}) error {
 
 // Remove elimina la primera ocurrencia de un elemento igual al dado
 func (q *Queue) Remove(ctx context.Context, item interface{}) error {
+	if err := q.validateName(); err != nil {
+		return err
+	}
 	jsonData, err := json.Marshal(item)
 	if err != nil {
 		return fmt.Errorf("error marshaling item: %w", err)
@@ -551,6 +570,9 @@ func (q *Queue) IsCircuitBreakerEnabled() bool {
 
 // Health verifica la salud de la conexión Redis
 func (q *Queue) Health(ctx context.Context) error {
+	if err := q.validateName(); err != nil {
+		return err
+	}
 	//  Usar circuit breaker si está disponible para health check
 	if q.circuitBreaker != nil {
 		_, err := q.circuitBreaker.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
@@ -567,4 +589,12 @@ func (q *Queue) Health(ctx context.Context) error {
 type Retryable interface {
 	GetAttempts() int
 	SetAttempts(int)
+}
+
+// Constructors retain their pointer-only API; operations report invalid names.
+func (q *Queue) validateName() error {
+	if q.Name == "" {
+		return fmt.Errorf("queue name must not be empty")
+	}
+	return nil
 }
