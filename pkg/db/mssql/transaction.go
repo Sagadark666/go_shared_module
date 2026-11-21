@@ -17,17 +17,12 @@ func (m *DBManager) WithTx(ctx context.Context, connectionName string, fn func(*
 		return fmt.Errorf("error starting transaction: %w", err)
 	}
 
-	defer func() {
-		if p := recover(); p != nil {
-			_ = tx.Rollback()
-			panic(p)
-		} else if err != nil {
-			_ = tx.Rollback()
-		} else {
-			err = tx.Commit()
-		}
-	}()
-
-	err = fn(tx)
-	return err
+	// Always attempt cleanup on callback failure or panic. After Commit,
+	// database/sql returns ErrTxDone from Rollback without another driver call.
+	// Cleanup must never overwrite the callback or commit error.
+	defer func() { _ = tx.Rollback() }()
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

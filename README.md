@@ -309,8 +309,10 @@ use Go-compatible lowercase example suffixes. Requested container tests still
 require runtime access and image availability. Verify two independent integration
 runs and cleanup before relying on that environment for release validation.
 
-Source-verified component limitations (transaction commit-error reporting,
-context forwarding, hook dispatch, configuration reload, and queue recovery)
+The current unreleased MSSQL checkout corrects transaction commit-error reporting
+and query context forwarding; published `v0.2.0` still has those defects.
+Other source-verified component limitations (hook dispatch, configuration reload,
+and queue recovery)
 are described in the [technical references](#documentation). Their documentation
 does not change existing runtime behavior.
 

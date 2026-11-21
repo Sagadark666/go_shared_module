@@ -54,11 +54,14 @@ supplied context. Call `CloseConnection(name)` for one pool or `Close()` for all
 Close returned rows and prepared statements separately.
 
 `QueryContext`, `ExecContext`, and `PrepareContext` wrap operations with logging
-and a per-connection circuit breaker. Despite the method names, current code uses
-the underlying non-context `Query`, `Exec`, and `Prepare` calls. Do not rely on
-these wrappers to cancel an in-flight SQL operation. Use the returned `*sql.DB`
-and its context-aware APIs when that guarantee is required; those direct calls
-bypass the wrapper's logging and breaker.
+and a per-connection circuit breaker. The current checkout forwards the original
+caller context to the context-aware SQL operations; no extra query deadline is
+introduced. Drivers must support cancellation to interrupt in-flight operations.
+Returned rows and statements remain caller-owned and must be closed.
+
+The released `v0.2.0` query wrapper still calls non-context `Query`; the correction
+is currently unreleased. These checkout guarantees require a release containing
+the fix or an explicit local module replacement, not merely selecting `v0.2.0`.
 
 ## Transactions
 
@@ -69,13 +72,22 @@ err := manager.WithTx(ctx, "primary", func(tx *sql.Tx) error {
 })
 ```
 
-`WithTx` starts `BeginTx(ctx, nil)`, rolls back on callback error, and rolls back
-and re-panics on panic. It attempts commit on callback success. **Current
-limitation:** its return value is unnamed; a commit error assigned in the deferred
-function is not propagated to the caller. A nil result is not proof that commit
-succeeded. Transaction statements must use `tx`; manager methods operate on the
-pool, outside that transaction. This reference describes existing behavior and
-does not repair it.
+`WithTx` starts `BeginTx(ctx, nil)` and returns success only after both callback
+and commit succeed. Begin failures preserve their underlying error via `%w`;
+callback and commit errors are returned without losing their identity. Callback
+errors prevent commit. Callback panics propagate after rollback cleanup.
+
+Rollback is always attempted on exit, and cleanup errors never overwrite the
+primary callback/commit failure or panic. After a commit attempt, `database/sql`
+marks the transaction done; deferred rollback returns `sql.ErrTxDone` without a
+second driver transaction call. A commit error is observable but does not itself
+establish the server-side outcome. Transaction statements must use `tx`; manager
+methods operate on the pool, outside that transaction.
+
+The released `v0.2.0` implementation can lose deferred commit errors. The current
+checkout corrects this without changing the public signature; release adoption
+is a separate step. Hermetic driver tests inject commit/rollback failures and
+context cancellation independently of the isolated SQL Server integration suite.
 
 ## Observability and resilience
 

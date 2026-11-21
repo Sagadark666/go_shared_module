@@ -193,8 +193,7 @@ func (m *DBManager) QueryContext(ctx context.Context, connectionName, query stri
 		if err != nil {
 			return nil, err
 		}
-		// return db.QueryContext(ctx, query, args...)
-		return db.Query(query, args...)
+		return db.QueryContext(ctx, query, args...)
 	})
 
 	duration := time.Since(startTime)
