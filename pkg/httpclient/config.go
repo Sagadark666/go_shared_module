@@ -16,11 +16,12 @@ type Config struct {
 	IdleConnTimeout     time.Duration `json:"idle_conn_timeout" default:"90s"`
 	MaxIdleConns        int           `json:"max_idle_conns" default:"100"`
 	MaxIdleConnsPerHost int           `json:"max_idle_conns_per_host" default:"10"`
-	RetryCount          int           `json:"retry_count" default:"3"`
-	RetryWaitMin        time.Duration `json:"retry_wait_min" default:"500ms"`
-	RetryWaitMax        time.Duration `json:"retry_wait_max" default:"2s"`
-	RetryMaxWaitTime    time.Duration `json:"retry_max_wait_time" default:"0"` // 0 = sin límite
-	TLSConfig           *tls.Config   `json:"-"`
+	// RetryCount is the number of additional attempts; negative values disable retries.
+	RetryCount       int           `json:"retry_count" default:"3"`
+	RetryWaitMin     time.Duration `json:"retry_wait_min" default:"500ms"`
+	RetryWaitMax     time.Duration `json:"retry_wait_max" default:"2s"`
+	RetryMaxWaitTime time.Duration `json:"retry_max_wait_time" default:"0"` // 0 = no extra cap; RetryWaitMax still applies
+	TLSConfig        *tls.Config   `json:"-"`
 
 	// Circuit breaker configuration (optional)
 	CircuitBreakerEnabled     bool          `json:"circuit_breaker_enabled" default:"true"`

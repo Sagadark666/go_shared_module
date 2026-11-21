@@ -48,13 +48,41 @@ certificate checks to conceal connection errors.
 
 ## Retries, errors, and breaker scope
 
-The retry predicates include temporary/timeout network errors, HTTP 408 and 429,
-and 5xx responses. Context cancellation/deadline errors are not retried by the
-network predicate. The backoff implementation is quadratic in attempt number,
-bounded by `RetryWaitMax` before a 0.5–1.5 jitter factor, then optionally capped
-by `RetryMaxWaitTime`. It is not a strict exponential or exact-maximum scheduler.
-Retries can repeat side effects: applications must decide whether a request is
-safe to repeat and arrange idempotency where needed.
+Automatic retries require GET, HEAD, OPTIONS, PUT, or DELETE and a replayable
+request body. Eligible failures are temporary/timeout network errors and HTTP
+408, 429, 500, 502, 503, or 504. Cancellation and deadline errors are terminal.
+Other statuses, POST, PATCH, and unknown methods are not automatically retried.
+An idempotency-key header alone does not establish retry safety.
+
+Applications that have independently established safe POST/PATCH replay can opt
+in for a logical request:
+
+```go
+ctx = httpclient.WithNonIdempotentRetries(ctx)
+response, err := client.Post(ctx, endpoint, payload, headers)
+```
+
+This is permission, not a deduplication guarantee. The body must still be
+replayable. Standard Go replay mechanisms are used for byte slices, JSON, and
+recognized byte/string readers; arbitrary readers are not buffered for retries.
+Replay preparation failure stops the request with an error.
+
+`RetryCount` counts additional `http.Client.Do` attempts (3 means at most 4).
+Nonpositive counts mean one attempt. The standard transport may also recover
+connections when Go considers doing so safe, including failures before any bytes
+were written. Unsafe requests do not advertise body replay permission to it.
+
+Backoff is quadratic with jitter, capped **after** jitter by `RetryWaitMax` and
+optionally the tighter positive `RetryMaxWaitTime`. Nonpositive minimum waits
+mean no delay; a nonpositive maximum uses the minimum as its cap. Cancellation
+interrupts backoff and prevents further attempts. `Timeout` retains its existing
+per-attempt meaning; use a caller context deadline to bound the whole operation.
+
+Intermediate responses selected for retry are closed without reading arbitrary
+bodies. The final transport body is read and closed internally, preserving the
+existing buffered `Response.Body []byte` API. Its returned bytes remain usable
+by the caller. Retry exhaustion returns the last error, or the final HTTP
+response (including an unsuccessful status) with no transport error.
 
 Inspect `HTTPError` for response-related failures and `IsTimeoutError` for timeout
 classification. Handle context, network, HTTP status, body-read, and JSON parsing

@@ -5,12 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/Sagadark666/go_shared_module/pkg/circuitbreaker"
+	"github.com/Sagadark666/go_shared_module/pkg/logging"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
-	"github.com/Sagadark666/go_shared_module/pkg/circuitbreaker"
-	"github.com/Sagadark666/go_shared_module/pkg/logging"
 	"time"
 )
 
@@ -80,7 +80,7 @@ func New(config *Config) *Client {
 	return client
 }
 
-//  Resolver logger con fallback
+// Resolver logger con fallback
 func resolveLogger(config *Config) *logging.Logger {
 	if config.Logger != nil {
 		return config.Logger.WithFields(map[string]interface{}{
@@ -166,10 +166,7 @@ func (c *Client) Do(ctx context.Context, req *Request) (*Response, error) {
 
 // doRequestWithLogging performs the actual HTTP request with retries and logging
 func (c *Client) doRequestWithLogging(ctx context.Context, req *Request, baseFields map[string]interface{}, _ time.Time) (*Response, error) {
-	var resp *http.Response
 	var err error
-	var bodyBytes []byte
-	var lastAttemptDuration time.Duration
 
 	// Construir URL con query params
 	u, err := url.Parse(req.URL)
@@ -254,130 +251,125 @@ func (c *Client) doRequestWithLogging(ctx context.Context, req *Request, baseFie
 		httpReq.Header.Set("Content-Type", "application/json")
 	}
 
-	// Realizar la solicitud con reintentos
-	for attempt := 0; attempt <= c.config.RetryCount; attempt++ {
-		attemptStart := time.Now()
-
+	eligible := retryMethod(ctx, httpReq.Method)
+	replayable := httpReq.Body == nil || httpReq.Body == http.NoBody || httpReq.GetBody != nil
+	// Prevent the standard transport from treating an idempotency header alone
+	// as permission to replay an unsafe request.
+	if !eligible {
+		httpReq.GetBody = nil
+		_, idempotencyKey := httpReq.Header["Idempotency-Key"]
+		_, legacyKey := httpReq.Header["X-Idempotency-Key"]
+		if (idempotencyKey || legacyKey) && (httpReq.Body == nil || httpReq.Body == http.NoBody) {
+			httpReq.Body = io.NopCloser(bytes.NewReader(nil))
+		}
+	}
+	limit := max(0, c.config.RetryCount)
+	var lastAttemptDuration time.Duration
+	var previousError error
+	for attempt := 0; ; attempt++ {
+		if err := ctx.Err(); err != nil {
+			if attempt == 0 && httpReq.Body != nil {
+				httpReq.Body.Close()
+			}
+			return nil, err
+		}
+		current := httpReq
 		if attempt > 0 {
-			backoffDuration := calculateBackoff(c.config, attempt)
-
-			//  Log de reintento
+			wait := calculateBackoff(c.config, attempt)
 			if c.config.EnableRetryLogging {
-				retryFields := make(map[string]interface{})
+				fields := make(map[string]interface{}, len(baseFields)+2)
 				for k, v := range baseFields {
-					retryFields[k] = v
+					fields[k] = v
 				}
-				retryFields["attempt"] = attempt + 1
-				retryFields["max_attempts"] = c.config.RetryCount + 1
-				retryFields["backoff_duration"] = backoffDuration.String()
-
-				//  Solo agregar previous_error si err no es nil
-				if err != nil {
-					retryFields["previous_error"] = err.Error()
+				fields["attempt"] = uint64(attempt) + 1
+				fields["max_attempts"] = uint64(limit) + 1
+				fields["previous_attempt_duration"] = lastAttemptDuration.String()
+				if previousError != nil {
+					fields["previous_error"] = previousError.Error()
 				}
-				retryFields["previous_attempt_duration"] = lastAttemptDuration.String()
-
-				c.logger.WithFields(retryFields).Warn("HTTP request retry")
+				fields["backoff_duration"] = wait.String()
+				c.logger.WithFields(fields).Warn("HTTP request retry")
 			}
-
+			timer := time.NewTimer(wait)
 			select {
-			case <-time.After(backoffDuration):
 			case <-ctx.Done():
+				timer.Stop()
 				return nil, ctx.Err()
+			case <-timer.C:
+			}
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			current, err = replayRequest(httpReq)
+			if err != nil {
+				return nil, err
 			}
 		}
-
-		resp, err = c.httpClient.Do(httpReq)
+		attemptStart := time.Now()
+		resp, requestErr := c.httpClient.Do(current)
 		lastAttemptDuration = time.Since(attemptStart)
-
-		if err != nil {
-			//  Log de error en attempt (solo si no va a reintentar)
-			if !shouldRetry(err) || attempt == c.config.RetryCount {
-				if c.config.EnableErrorLogging {
-					errorFields := make(map[string]interface{})
-					for k, v := range baseFields {
-						errorFields[k] = v
-					}
-					errorFields["attempt"] = attempt + 1
-					errorFields["attempt_duration"] = lastAttemptDuration.String()
-					errorFields["error"] = err.Error()
-					errorFields["error_type"] = fmt.Sprintf("%T", err)
-					errorFields["is_retryable"] = shouldRetry(err)
-
-					if attempt == c.config.RetryCount {
-						errorFields["final_attempt"] = true
-					}
-
-					c.logger.WithFields(errorFields).Error("HTTP request attempt failed")
-				}
+		previousError = requestErr
+		canRetry := eligible && replayable && attempt < limit && ctx.Err() == nil
+		if requestErr != nil {
+			if canRetry && shouldRetry(requestErr) {
+				continue
 			}
-
-			if !shouldRetry(err) {
-				return nil, err
-			}
-			continue
-		}
-
-		//  CRÍTICO: Leer y cerrar el body inmediatamente (NO usar defer en loop)
-		bodyBytes, err = io.ReadAll(resp.Body)
-		resp.Body.Close() //  Cerrar inmediatamente después de leer
-
-		if err != nil {
 			if c.config.EnableErrorLogging {
-				errorFields := make(map[string]interface{})
+				fields := make(map[string]interface{}, len(baseFields)+6)
 				for k, v := range baseFields {
-					errorFields[k] = v
+					fields[k] = v
 				}
-				errorFields["attempt"] = attempt + 1
-				errorFields["attempt_duration"] = lastAttemptDuration.String()
-				errorFields["error"] = err.Error()
-				errorFields["stage"] = "body_reading"
-				errorFields["status_code"] = resp.StatusCode
-
-				c.logger.WithFields(errorFields).Error("Failed to read response body")
+				fields["attempt"] = uint64(attempt) + 1
+				fields["attempt_duration"] = lastAttemptDuration.String()
+				fields["error"] = requestErr.Error()
+				fields["error_type"] = fmt.Sprintf("%T", requestErr)
+				fields["is_retryable"] = eligible && replayable && shouldRetry(requestErr)
+				fields["final_attempt"] = true
+				c.logger.WithFields(fields).Error("HTTP request attempt failed")
 			}
-
-			if !shouldRetry(err) {
-				return nil, err
-			}
-			continue
+			return nil, requestErr
 		}
-
-		// Verificar si el código de estado es retryable
-		if shouldRetryStatus(resp.StatusCode) && attempt < c.config.RetryCount {
-			//  Log de status code retryable
+		if canRetry && shouldRetryStatus(resp.StatusCode) {
+			resp.Body.Close()
 			if c.config.EnableRetryLogging {
-				retryFields := make(map[string]interface{})
+				fields := make(map[string]interface{}, len(baseFields)+4)
 				for k, v := range baseFields {
-					retryFields[k] = v
+					fields[k] = v
 				}
-				retryFields["attempt"] = attempt + 1
-				retryFields["status_code"] = resp.StatusCode
-				retryFields["response_size"] = len(bodyBytes)
-				retryFields["attempt_duration"] = lastAttemptDuration.String()
-				retryFields["reason"] = "retryable_status_code"
-
-				c.logger.WithFields(retryFields).Warn("HTTP request will retry due to status code")
+				fields["attempt"] = uint64(attempt) + 1
+				fields["status_code"] = resp.StatusCode
+				fields["attempt_duration"] = lastAttemptDuration.String()
+				fields["reason"] = "retryable_status_code"
+				c.logger.WithFields(fields).Warn("HTTP request will retry due to status code")
 			}
-			//  El body ya se cerró arriba, seguro hacer continue
 			continue
 		}
-
-		break
+		bodyBytes, readErr := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if readErr != nil {
+			previousError = readErr
+			if c.config.EnableErrorLogging {
+				fields := make(map[string]interface{}, len(baseFields)+5)
+				for k, v := range baseFields {
+					fields[k] = v
+				}
+				fields["attempt"] = uint64(attempt) + 1
+				fields["attempt_duration"] = lastAttemptDuration.String()
+				fields["error"] = readErr.Error()
+				fields["stage"] = "body_reading"
+				fields["status_code"] = resp.StatusCode
+				c.logger.WithFields(fields).Error("Failed to read response body")
+			}
+			if canRetry && shouldRetry(readErr) && (resp.StatusCode < 400 || shouldRetryStatus(resp.StatusCode)) {
+				continue
+			}
+			return nil, readErr
+		}
+		return &Response{StatusCode: resp.StatusCode, Headers: resp.Header, Body: bodyBytes}, nil
 	}
-
-	if err != nil {
-		return nil, err
-	}
-
-	return &Response{
-		StatusCode: resp.StatusCode,
-		Headers:    resp.Header,
-		Body:       bodyBytes,
-	}, nil
 }
 
-//  Log del resultado final de la request
+// Log del resultado final de la request
 func (c *Client) logFinalResult(_ *Request, response *Response, err error, totalDuration time.Duration, baseFields map[string]interface{}, _ int) {
 	logFields := make(map[string]interface{})
 	for k, v := range baseFields {
