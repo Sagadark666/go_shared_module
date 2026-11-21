@@ -1,323 +1,106 @@
-# 🎨 Demo Completo del Sistema de Logging - Shared Module
+# 🎨 Logging Demo — Formatters and Advanced Usage
 
-Este demo demuestra **todas las capacidades** del sistema de logging del shared module, incluyendo el **SmartFormatter** con detección automática de entorno y características avanzadas.
+[Project](../../README.md) · [Logging reference](../../docs/logging.md) · [Program](main.go)
 
-## 🎯 ¿Qué incluye este demo?
+## 🎯 What the demo includes
 
-### ✅ **PARTE 1: SmartFormatter - Detección Automática**
-- **🔧 Modo Desarrollo**: Formato amigable con colores y emojis  
-- **🚀 Modo Producción**: JSON compacto para herramientas de observabilidad
-- **🔍 Modo Debugging**: JSON legible con indentación
-- **📦 Modo Compacto**: Menos verbose para logs abundantes
-- **☸️ Detección Kubernetes**: Automática cuando detecta contenedores
-- **⚙️ Override Manual**: Control explícito del formato
+**Part 1 — SmartFormatter:** compare readable development output, compact
+production JSON, and indented debugging JSON with explicit and automatic selection.
+Fields include service identity, operations, and timing so that the same event is
+readable locally and machine-consumable in deployment logs.
 
-### ✅ **PARTE 2: Características Avanzadas**
-- **📝 Comparación de Formatters**: TextFormatter, JSONFormatter, DevelopmentFormatter
-- **🏗️ Logging Estructurado**: Campos organizados y contextuales
-- **🔗 Context Logging**: Propagación de contexto entre funciones
-- **🪝 Hooks**: Procesamiento personalizado de logs (alertas, métricas)
-- **📁 Rotación de Archivos**: Logs a archivos con rotación diaria
+**Part 2 — Advanced usage:** compare formatters, structured fields, context loggers,
+file/console writers, file rotation, and the historical hook example. The hook
+dispatch limitation is documented in the reference; the demo's printed narration
+does not prove promoted level methods execute hooks.
 
-## 🏗️ Mensajes y campos estructurados
+## 🚀 Run
 
-Los métodos `Debug`, `Info`, `Warn`, `Error` y `Fatal` conservan semántica
-`fmt.Sprintf`. Los campos se agregan por separado con `WithFields` o `With`:
+Use Go 1.26.0+ with dependencies available. No database or container is required.
+The program writes log files, so run in a writable development directory.
+From the repository root:
+
+```bash
+go run ./internal/demo-logging
+ENV=production go run ./internal/demo-logging
+LOG_FORMAT=json-pretty go run ./internal/demo-logging
+LOG_COMPACT=true go run ./internal/demo-logging
+NO_COLOR=1 go run ./internal/demo-logging
+```
+
+The program changes some environment variables to illustrate several formats in
+one run. An initial shell override therefore need not control every section.
+It also demonstrates multiple writers and daily file rotation; inspect file paths
+in `main.go` before running from another directory. Close files and manage retention
+in applications; output rotation alone does not delete old logs.
+
+## 🏗️ Messages and structured fields
 
 ```go
-logger.Info("Service %s started on port %d", "api", 8080)
+logger.Info("Serving %s on port %d", "api", 8080)
 logger.With("method", "GET", "status", 200).Info("HTTP request")
+logger.WithFields(map[string]interface{}{"method": "GET", "status": 200}).Info("HTTP request")
 ```
 
-`With` devuelve un logger derivado, conserva los campos heredados y permite
-sobrescribir claves sin modificar el logger original. Una cantidad impar de
-argumentos o una clave que no sea string rechaza todo el lote: informa el error
-por stderr sin imprimir los valores y devuelve un logger derivado con los
-campos heredados. No provoca panic ni adjunta pares parciales. Los formatters
-siguen recibiendo los campos mediante `LogEntry.Fields`.
+Level arguments format messages; they are not key-value fields. `With`/`WithFields`
+preserve inherited metadata without mutating the receiver. Invalid `With` batches
+are rejected predictably; the [reference](../../docs/logging.md#message-and-field-contracts)
+owns that policy and concurrency/caller guarantees.
 
-## 🚀 Ejecutar el Demo
+## 📊 Reading the output
+
+- **Development:** colors where supported, emojis, caller, and expanded or compact fields.
+- **Production:** compact JSON suitable for aggregation.
+- **Debugging:** indented JSON for investigation.
+- **Structured fields:** compare typed key/value output with message interpolation.
+- **Context:** trace a derived logger through `WithContext`/`FromContext`.
+- **Writers:** compare stdout, a rotating file, and combined destinations.
+
+These are learning examples for developers, operational log configuration, and
+architectural integration; no log collector or alert pipeline is provisioned.
+Historical representative output is retained below, not used as exact assertions.
+
+## ⚙️ Environment experiments
 
 ```bash
-cd internal/demo-logging
-
-# Ejecutar demo completo
-go run main.go
+# Force readable local output, even inside a container.
+LOG_FORMAT=pretty go run ./internal/demo-logging
+# Inspect production-style messages without compact JSON.
+ENV=production LOG_PRETTY=true go run ./internal/demo-logging
+# Exercise CI/container heuristics without installing infrastructure.
+GITHUB_ACTIONS=true go run ./internal/demo-logging
+KUBERNETES_SERVICE_HOST=10.0.0.1 go run ./internal/demo-logging
 ```
 
-## 📊 Salidas Esperadas por Sección
+For exact override priority, aliases, and automatic detection order, see
+[formatter selection](../../docs/logging.md#formatter-selection). Never invent
+telemetry API keys to trigger a formatter; use an explicit format override.
+Explicit environment choices can take precedence over heuristics.
 
-### 🎯 **PARTE 1: SmartFormatter**
-
-#### **🔧 Modo Desarrollo** (por defecto)
-```
-18:51:35.244 ℹ️ [INFO] main.go:67
-  📝 🚀 Starting application with SmartFormatter
-
-18:51:35.245 🔍 [DEBUG] main.go:75
-  📝 Executing cache operation
-  🔍 Fields:
-     ⚡ operation: SET
-     🔑 key: user:123
-     🧩 component: cache
-     🚀 service: user-service
-```
-
-#### **🚀 Modo Producción** (ENV=production)
-```json
-{"timestamp":"2025-07-30T18:51:35.244848000Z","level":"info","message":"🚀 Starting application with SmartFormatter","file":"main.go:67"}
-{"timestamp":"2025-07-30T18:51:35.245000000Z","level":"debug","message":"Executing cache operation","file":"main.go:75","operation":"SET","key":"user:123","component":"cache","service":"user-service"}
-```
-
-#### **🔍 Modo Debugging** (LOG_PRETTY=true)
-```json
-{
-  "timestamp": "2025-07-30T18:51:35.244848Z",
-  "level": "info",
-  "message": "🚀 Starting application with SmartFormatter",
-  "file": "main.go:67"
-}
-{
-  "timestamp": "2025-07-30T18:51:35.245000Z",
-  "level": "debug", 
-  "message": "Executing cache operation",
-  "file": "main.go:75",
-  "operation": "SET",
-  "key": "user:123",
-  "component": "cache",
-  "service": "user-service"
-}
-```
-
-### 🛠️ **PARTE 2: Características Avanzadas**
-
-#### **📝 Comparación de Formatters**
-Muestra el mismo log con diferentes formatters:
-- **TextFormatter**: Formato de texto tradicional
-- **JSONFormatter**: JSON compacto para máquinas
-- **DevelopmentFormatter**: Formato visual con emojis
-
-#### **🏗️ Logging Estructurado**
-```
-18:51:35.250 ℹ️ [INFO] main.go:145
-  📝 Transaction completed
-  🔍 Fields:
-     👤 user_id: 123
-     • action: purchase
-     • product_id: 456
-     • amount: 99.99
-     • currency: USD
-```
-
-#### **🔗 Context Logging**
-Demuestra cómo los campos se propagan entre funciones:
-```
-18:51:35.255 ℹ️ [INFO] main.go:178
-  📝 Processing request
-  🔍 Fields:
-     • request_id: req_abc123
-     👤 user_id: 456
-
-18:51:35.256 ℹ️ [INFO] main.go:185
-  📝 Validating user credentials
-  🔍 Fields:
-     • request_id: req_abc123
-     👤 user_id: 456
-     • function: processUser
-     • step: validation
-```
-
-#### **🪝 Hooks**
-```
-18:51:35.260 ⚠️ [WARN] main.go:220
-  📝 Alto uso de CPU detectado - activa hook de métricas
-   📊 [METRICS HOOK] Incrementando contador de warnings/errors
-
-18:51:35.261 ❌ [ERROR] main.go:221
-  📝 Fallo en conexión a BD - activa ambos hooks
-   🚨 [ALERT HOOK] Error detectado - enviando notificación!
-   📊 [METRICS HOOK] Incrementando contador de warnings/errors
-```
-
-#### **📁 Rotación de Archivos**
-```
-   📁 Escribiendo logs a archivo ./logs/demo-logging-2025-07-30.log
-   
-   📁📺 Escribiendo logs a archivo Y consola:
-18:51:35.265 ℹ️ [INFO] main.go:285
-  📝 Este log va al archivo Y a la consola
-  🔍 Fields:
-     • destination: file_and_console
-     • rotation: daily
-     
-   ✅ Logs guardados en ./logs/ con rotación automática diaria
-```
-
-## ⚙️ Variables de Control del SmartFormatter
-
-### **🎯 Control de Entorno**
-```bash
-ENV=development        # Formato amigable (default)
-ENV=production         # JSON compacto para herramientas
-ENV=staging           # JSON legible para debugging
-ENV=test              # JSON legible para testing
-```
-
-### **🎨 Control de Formato Manual**
-```bash
-LOG_FORMAT=pretty      # Fuerza formato amigable
-LOG_FORMAT=json        # Fuerza JSON compacto  
-LOG_FORMAT=json-pretty # Fuerza JSON legible
-LOG_FORMAT=dev         # Alias para pretty
-LOG_FORMAT=debug       # Alias para json-pretty
-```
-
-### **🔧 Opciones Específicas**
-```bash
-LOG_PRETTY=true       # JSON con indentación
-LOG_COMPACT=true      # Formato compacto (menos verbose)
-NO_COLOR=true         # Deshabilitar colores
-```
-
-### **🤖 Detección Automática**
-El SmartFormatter detecta automáticamente:
+## 🧪 Tests and troubleshooting
 
 ```bash
-# Herramientas de Observabilidad (→ JSON compacto)
-DD_API_KEY=xxx                    # DataDog
-SPLUNK_TOKEN=xxx                  # Splunk
-NEW_RELIC_LICENSE_KEY=xxx         # New Relic
-ELASTIC_APM_SERVER_URL=xxx        # Elastic APM
-
-# Contenedores/Kubernetes (→ JSON compacto)
-KUBERNETES_SERVICE_HOST=10.0.0.1 # Kubernetes
-CONTAINER=true                    # Docker/Podman
-
-# CI/CD (→ JSON legible para debugging)
-GITHUB_ACTIONS=true               # GitHub Actions
-GITLAB_CI=true                    # GitLab CI
-JENKINS_URL=xxx                   # Jenkins
-CI=true                          # General CI
+GOWORK=off go test ./pkg/logging
+GOWORK=off go test -race ./pkg/logging
 ```
 
-## 🎯 Casos de Uso Demostrados
+Tests verify behavior independently of visual inspection. If messages are missing,
+check level filtering first. If colors/format differ, check overrides, terminal
+capability, and CI/container environment. If files are missing, inspect the actual
+output directory and permissions. For hook behavior, use the reference's verified
+limitation rather than expecting the historical example output to be current.
 
-### **💻 Desarrollo Local**
-```bash
-# Sin configuración = experiencia óptima
-go run main.go
-```
-**→ Formato amigable con colores y emojis**
+## 📚 Related demonstrations
 
-### **🐳 Docker Development**
-```bash
-# Desarrollo en contenedor con debugging
-docker run -e LOG_PRETTY=true my-app
-```
-**→ JSON legible para facilitar debugging**
+- [Redis logging](../demo-db-redis/README.md)
+- [MSSQL logging](../demo-db-mssql/README.md)
+- [HTTP logging](../demo-httpclient/README.md)
 
-### **☁️ Producción/Kubernetes**
-```bash
-# Detecta K8s automáticamente
-kubectl apply -f deployment.yaml
-```
-**→ JSON compacto para Grafana/DataDog/Splunk**
+## 📄 Representative Historical Output
 
-### **🔍 Debugging en Producción**
-```bash
-# Cuando necesitas investigar problemas
-kubectl exec -it pod -- env LOG_PRETTY=true ./app
-```
-**→ JSON legible para análisis manual**
-
-### **🔄 CI/CD Pipeline**
-```bash
-# GitHub Actions detectado automáticamente
-# En workflow YAML no necesitas configurar nada
-```
-**→ JSON legible para logs de pipeline**
-
-## 🎓 Casos de Aprendizaje
-
-### **📚 Para Desarrolladores Nuevos**
-- **Paso 1**: Ejecuta el demo y observa los diferentes formatos
-- **Paso 2**: Prueba las variables de entorno para ver cómo cambia
-- **Paso 3**: Examina el código para entender los hooks y contextos
-
-### **🛠️ Para DevOps**
-- **Observa** cómo el sistema detecta automáticamente herramientas
-- **Prueba** la integración con contenedores simulando variables
-- **Experimenta** con archivos de log y rotación
-
-### **🔧 Para Arquitectos**
-- **Analiza** la estrategia de detección de entorno
-- **Evalúa** la compatibilidad con herramientas existentes
-- **Considera** la implementación en microservicios
-
-## 🏆 Características Destacadas
-
-### ✅ **Para Desarrolladores**
-- **🎨 Legible**: Colores, emojis, campos organizados
-- **⚡ Rápido**: No pensar en configuración
-- **🔧 Flexible**: Override cuando sea necesario
-- **🪝 Extensible**: Hooks para funcionalidad personalizada
-
-### ✅ **Para DevOps**
-- **📊 Compatible**: JSON para herramientas existentes
-- **🤖 Automático**: Detecta el entorno sin configuración
-- **🔍 Debuggeable**: JSON legible cuando se necesita
-- **📁 Escalable**: Rotación automática de archivos
-
-### ✅ **Para Producción**
-- **📈 Eficiente**: JSON compacto para volumen alto
-- **🛠️ Integrable**: Compatible con ELK, DataDog, Splunk
-- **🚨 Alertable**: Estructura consistente para alertas
-- **🔒 Confiable**: Manejo robusto de errores
-
-## 🧪 Testing
-
-### **🔬 Unit Tests**
-El demo incluye tests automáticos para verificar:
-```bash
-# Ejecutar tests del sistema de logging
-cd pkg/logging
-go test -v
-```
-
-### **🎮 Testing Manual**
-```bash
-# Probar diferentes entornos
-ENV=production go run main.go
-LOG_FORMAT=json-pretty go run main.go
-KUBERNETES_SERVICE_HOST=10.0.0.1 go run main.go
-```
-
----
-
-## 🎉 Conclusión
-
-Este demo demuestra cómo el sistema de logging del shared module ofrece:
-
-1. **🎯 Inteligencia**: Detecta automáticamente el contexto apropiado
-2. **👥 Amigabilidad**: Formato legible para desarrolladores  
-3. **🤖 Compatibilidad**: JSON estructurado para herramientas
-4. **⚙️ Flexibilidad**: Override manual cuando sea necesario
-5. **🔧 Extensibilidad**: Hooks y contextos para casos avanzados
-
-**¡Un sistema de logging que crece con tus necesidades y se adapta automáticamente al entorno!** 🚀
-
----
-
-### 📚 Referencias Relacionadas
-
-- [SmartFormatter Documentation](../pkg/logging/README.md)
-- [Demo Redis con Logging](../demo-db-redis/README.md)
-- [Demo MSSQL con Logging](../demo-db-mssql/README.md)
-- [Shared Module Architecture](../../README.md)
-
----
-
-## Example Output
+These retained examples illustrate message/field shapes, not exact current output.
+Runtime messages remain in their original language; caller lines and times are historical.
+For hooks, the reference limitation takes precedence over the historical `[HOOK]` line.
 
 ```
 2025-07-28T10:00:00.000Z [DEBUG] main.go:15 - Debug log: useful for development, value=42
@@ -332,18 +115,3 @@ Este demo demuestra cómo el sistema de logging del shared module ofrece:
 2025-07-28T10:00:00.000Z [ERROR] main.go:36 - This triggers the hook!
 2025-07-28T10:00:00.000Z [INFO] main.go:42 - This log goes to a file with rotation!
 ```
-
----
-
-## Key Patterns
-
-- **logger.Debug/Info/Warn/Error/Fatal**: Standard log levels
-- **logger.WithFields(map[string]interface{})**: Structured logging
-- **JSONFormatter**: Machine-readable logs
-- **WithContext/FromContext**: Context propagation
-- **Hooks**: Custom actions (e.g., alerting)
-- **FileWriter**: Daily log file rotation
-
----
-
-See `main.go` for full code and comments.

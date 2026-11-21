@@ -1,113 +1,85 @@
-# Demo: Circuit Breaker Package
+# 🛡️ Demo: Circuit Breaker Package
 
-Este demo muestra cómo usar el paquete `pkg/circuitbreaker` para implementar tolerancia a fallos en aplicaciones Go.
+[Project](../../README.md) · [Complete reference](../../docs/circuit-breaker.md) · [Program](main.go)
 
-## Cómo ejecutar
+This demo illustrates failure tolerance through state transitions and recovery.
+Configuration contracts, helper presets, component integration, and troubleshooting
+are centralized in the reference; this page explains the executable scenarios.
+
+## 🚀 Prerequisites and execution
+
+Use Go 1.26.0+, provisioned module dependencies, and outbound network access for
+the HTTP examples (including httpbin). Basic simulated service failures do not
+require a database. The demo does not provision Redis or SQL Server.
 
 ```sh
-cd go_shared_module
-GO111MODULE=on go run ./internal/demo-circuitbreaker/main.go
+go run ./internal/demo-circuitbreaker
 ```
 
-## Casos de uso incluidos
+Run from the repository root. Expect waits for recovery/timeouts and intentional
+failures. The full program runs sequential scenarios, not a single quick health check.
+The historical `scripts/run_circuit_breaker_demo.sh` still builds a nonexistent
+`examples/circuit_breaker_demo.go`; use the direct command above. Script repair
+is outside this documentation-only task.
 
-### 1. **Circuit Breaker Básico**
-- Configuración personalizada
-- Callbacks de cambio de estado
-- Simulación de fallos y recuperación
+## 📋 Included scenarios
 
-### 2. **HTTP Client con Circuit Breaker**
-- Integración transparente con httpclient
-- Manejo de timeouts y errores HTTP
-- Configuración específica para HTTP
+1. **Basic breaker:** custom configuration and state-change callbacks, with
+   simulated failures followed by recovery.
+2. **HTTP client:** real calls demonstrate timeout/status errors and locally
+   configured HTTP protection.
+3. **Multiple breakers:** global manager lookup, concurrent operations, and
+   aggregate metrics for manager-registered instances.
+4. **Environment:** manager configuration examples. Values are loaded at first
+   manager access, not dynamically reloaded; changing them later in this program
+   does not reconfigure an existing manager.
+5. **Observability:** inspect metrics and callbacks; these are not a Prometheus exporter.
+6. **Helpers:** HTTP/database/Redis/queue naming and execution helpers use the manager.
+7. **Service recovery:** observe fail-fast behavior and later recovery attempts.
 
-### 3. **Múltiples Circuit Breakers**
-- Manager global para múltiples servicios
-- Pruebas concurrentes
-- Métricas agregadas
-
-### 4. **Configuración por Environment**
-- Variables de entorno para configuración global
-- Configuración dinámica sin cambios de código
-- Demostración de diferentes configuraciones
-
-### 5. **Métricas y Observabilidad**
-- Monitoreo en tiempo real
-- Callbacks de cambio de estado
-- Métricas detalladas de rendimiento
-
-### 6. **Helper Functions**
-- Helpers para HTTP, Database, Redis, Queue
-- Naming conventions automáticas
-- Configuraciones específicas por tipo de servicio
-
-## Variables de entorno soportadas
+## ⚙️ Configuration for experiments
 
 ```bash
-# Habilitar/deshabilitar circuit breakers globalmente
-CIRCUIT_BREAKER_ENABLED=true
-
-# Número máximo de fallos antes de abrir el circuito
-CIRCUIT_BREAKER_MAX_FAILURES=5
-
-# Tiempo que permanece abierto antes de probar nuevamente
-CIRCUIT_BREAKER_TIMEOUT=10s
-
-# Tiempo para resetear contador de fallos
-CIRCUIT_BREAKER_RESET_TIMEOUT=30s
-
-# Habilitar logging de cambios de estado
-CIRCUIT_BREAKER_LOGGING=true
+export CIRCUIT_BREAKER_ENABLED=true
+export CIRCUIT_BREAKER_MAX_FAILURES=5
+export CIRCUIT_BREAKER_TIMEOUT=10s
+export CIRCUIT_BREAKER_RESET_TIMEOUT=30s
+export CIRCUIT_BREAKER_LOGGING=true
+go run ./internal/demo-circuitbreaker
 ```
 
-## Estados del Circuit Breaker
+These variables affect manager-created breakers, not every component-local
+breaker. Direct `New`/HTTP examples use explicit Go configurations. Use the
+[configuration-scope notes](../../docs/circuit-breaker.md#http-client-configuration)
+before adapting an environment example. The manager is first used before the
+environment demonstration, so launch a new process to test new manager defaults.
 
-- **🟢 CLOSED**: Operación normal, permite todas las llamadas
-- **🔴 OPEN**: Circuito abierto, rechaza llamadas inmediatamente
-- **🟡 HALF-OPEN**: Probando si el servicio se recuperó
+## 📊 Expected output
 
-## Patrones demostrados
+Look for closed → open → half-open → closed state messages, failed simulated
+operations, fail-fast errors, and recovery successes. Exact counts/timing vary
+with concurrency and external services. Half-open requests are not currently
+limited by a concurrency gate; the success threshold must not be described as
+a maximum concurrent-request count.
 
-### Configuración personalizada
-```go
-config := &circuitbreaker.Config{
-    Name:            "my-service",
-    MaxFailures:     3,
-    Timeout:         5 * time.Second,
-    ResetTimeout:    15 * time.Second,
-    MaxTestRequests: 2,
-    OnStateChange:   myCallback,
-}
-cb := circuitbreaker.New(config)
-```
+## 🛠️ Troubleshooting and applying the patterns
 
-### Uso con context
-```go
-result, err := cb.ExecuteContext(ctx, func(ctx context.Context) (interface{}, error) {
-    return myService.DoSomething(ctx)
-})
-```
+- Missing HTTP results: check DNS/network policy and endpoint availability.
+- No new environment effect: the singleton manager already loaded configuration.
+- Open breaker: inspect the underlying errors and allow a recovery operation;
+  `Timeout` is an open-state wait, not an execution deadline.
+- Unexpected global metrics: locally constructed breakers are not registered.
 
-### Helpers para servicios específicos
-```go
-// HTTP
-circuitbreaker.ExecuteHTTP(ctx, "GET", url, httpFunc)
+Typical applications include protecting downstream APIs, database/cache calls,
+and payment/email providers. Fallbacks, idempotency, alerting, replica failover,
+service-mesh integration, and Prometheus export are application integrations,
+not capabilities installed by running this demo. See the complete reference for
+custom callbacks, `ExecuteContext`, monitoring, error handling, and helper APIs.
 
-// Database  
-circuitbreaker.ExecuteDatabase(ctx, "mssql", "primary", dbFunc)
+## 📄 Representative Historical Output
 
-// Redis
-circuitbreaker.ExecuteRedis(ctx, "SET", redisFunc)
-```
-
-### Manager global
-```go
-cb := circuitbreaker.Get("my-service")
-metrics := circuitbreaker.GetAllMetrics()
-enabled := circuitbreaker.IsEnabled()
-```
-
-## Ejemplo de salida
+These retained examples illustrate message/field shapes, not exact current output.
+Runtime messages remain in their original language; caller lines and times are historical.
 
 ```
 🎯 Demo: Circuit Breaker Package
@@ -128,97 +100,3 @@ enabled := circuitbreaker.IsEnabled()
 🔄 [demo-service] State changed: half-open -> closed
   ✅ Call 8: Success (closed) - success 8
 ```
-
-## Arquitectura del Circuit Breaker
-
-```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│     CLOSED      │───▶│      OPEN       │───▶│   HALF-OPEN     │
-│                 │    │                 │    │                 │
-│ Normal operation│    │ Rejecting calls │    │ Testing recovery│
-│ Counting fails  │    │ Fail fast       │    │ Limited calls   │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
-         ▲                                                 │
-         │                                                 │
-         └─────────────────────────────────────────────────┘
-                           Success threshold met
-```
-
-## Integración con otros componentes
-
-### HTTP Client
-```go
-client := httpclient.New(&httpclient.Config{
-    CircuitBreakerEnabled:      true,
-    CircuitBreakerMaxFailures:  3,
-    CircuitBreakerTimeout:      5 * time.Second,
-})
-```
-
-### Database
-```go
-dbManager := mssql.New(&mssql.Config{
-    CircuitBreakerEnabled: true,
-    // ... otras configuraciones
-})
-```
-
-### Redis
-```go
-redisClient := redis.New(&redis.Config{
-    CircuitBreakerEnabled: true,
-    // ... otras configuraciones
-})
-```
-
-### Queue
-```go
-queue := queue.New("my-queue", redisClient)
-// Circuit breaker habilitado automáticamente
-```
-
-## Casos de uso reales
-
-### Microservicios
-- **API Gateway**: Proteger llamadas a servicios downstream
-- **Service Mesh**: Integrar con Istio/Linkerd para observabilidad
-- **Load Balancer**: Implementar health checks inteligentes
-
-### Bases de datos
-- **Connection pooling**: Proteger el pool de conexiones
-- **Query timeout**: Evitar queries que cuelgan indefinidamente
-- **Failover**: Cambiar a réplicas cuando el primary falla
-
-### Servicios externos
-- **Payment gateways**: Manejar indisponibilidad de proveedores
-- **Third-party APIs**: Proteger contra rate limiting
-- **Email/SMS services**: Implementar retry policies inteligentes
-
-## Métricas y observabilidad
-
-### Prometheus metrics (futura integración)
-```
-circuit_breaker_state{name="my-service"} 0|1|2  # closed|open|half-open
-circuit_breaker_requests_total{name="my-service",result="success|failure"}
-circuit_breaker_duration_seconds{name="my-service"}
-```
-
-### Logging estructurado
-```json
-{
-  "timestamp": "2025-07-30T10:30:00Z",
-  "level": "info",
-  "service": "my-service",
-  "circuit_breaker": {
-    "name": "payment-service",
-    "state_from": "closed",
-    "state_to": "open",
-    "failure_count": 3,
-    "success_count": 15
-  }
-}
-```
-
----
-
-Consulta el código en `main.go` para ver implementaciones detalladas de cada patrón.

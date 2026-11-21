@@ -1,99 +1,73 @@
-# HTTP Client with Transparent Logging Demo
+# 🌐 HTTP Client with Transparent Logging Demo
 
-Este demo muestra las capacidades del paquete `httpclient` con logging transparente e inteligente.
+[Project](../../README.md) · [HTTP client reference](../../docs/http-client.md) · [Logging](../../docs/logging.md)
 
-## 🚀 Características Demostradas
+## 🎯 What this demonstrates
 
-### ✅ **Backward Compatibility**
-- El cliente funciona exactamente igual que antes
-- No se requieren cambios en código existente
-- Logging automático solo para errores críticos
+The [program](main.go) walks through five ways to use the existing client API:
 
-### ✅ **Logging Granular y Configurable**
-- Control individual de cada tipo de logging
-- Logger personalizado por dependency injection
-- Variables de entorno para configuración sin código
+1. **Basic use:** default error/retry observability without detailed success logs.
+2. **Injected logger:** service-specific fields and successful-request logs.
+3. **Granular controls:** select request, error, retry, breaker, and slow-request
+   logging independently; observe fast versus slow calls.
+4. **Failures and retries:** timeout/network failures, retryable 500 responses,
+   and nonretryable 404 responses.
+5. **Environment controls:** configure logging without changing application code.
 
-### ✅ **Observabilidad Completa**
-- **Request/Response metrics**: duración, tamaño, status codes
-- **Retry logic**: intentos, backoff, razones de reintento
-- **Circuit breaker**: estado, bloqueos automáticos
-- **Error tracking**: tipos de error, etapas de fallo
-- **Performance monitoring**: detección de requests lentos
+This is an interactive learning program, not an offline test or a performance
+benchmark. It logs request/response status, duration, retries, and error context;
+it does not install an APM exporter. Format selection supports readable local
+output, compact production JSON, and indented debugging JSON.
 
-### ✅ **Detección Automática de Entorno**
-- Formato de desarrollo con colores para debugging local
-- JSON compacto para producción y herramientas de observabilidad
-- JSON legible para debugging en CI/CD
+## 🚀 Prerequisites and execution
 
-## 🛠️ **Ejecutar el Demo**
+Use Go 1.26.0+, provision module dependencies/private repository access, and allow
+outbound HTTP/DNS access to the endpoints in `main.go` (including httpbin).
+From the repository root:
 
 ```bash
-cd go_shared_module
-go run ./internal/demo-httpclient/main.go
+go run ./internal/demo-httpclient
+ENV=production go run ./internal/demo-httpclient
+LOG_FORMAT=json-pretty go run ./internal/demo-httpclient
 ```
 
-## 📋 **Demos Incluidos**
+The demo intentionally makes failing/slow calls; allow time for retries/timeouts.
+No database is required. It uses injected loggers and environment changes within
+the program, so not every step inherits the same initial settings.
 
-### **Demo 1: Backward Compatibility**
-- Cliente básico sin configuración especial
-- Solo logs de errores críticos
-- API idéntica a la versión anterior
-
-### **Demo 2: Logger Personalizado**
-- Cliente con logger inyectado
-- Logging completo de requests exitosos
-- Campos personalizados de contexto
-
-### **Demo 3: Control Granular**
-- Configuración selectiva de tipos de logging
-- Requests rápidos sin logging, lentos con warning
-- Optimización para diferentes casos de uso
-
-### **Demo 4: Errores y Reintentos**
-- Simulación de timeouts con reintentos automáticos
-- Errores 500 (retryable) vs 404 (no retryable)
-- Logging detallado de estrategias de reintento
-
-### **Demo 5: Variables de Entorno**
-- Configuración sin código usando env vars
-- Control granular por servicio
-- Ideal para contenedores y microservicios
-
-## 🔧 **Variables de Entorno Disponibles**
+## ⚙️ Configuration for experiments
 
 ```bash
-# Identificación del servicio
-SERVICE_NAME=user-service
-
-# Control de logging granular
-HTTP_ENABLE_REQUEST_LOGGING=false     # Log requests exitosos
-HTTP_ENABLE_ERROR_LOGGING=true        # Log errores (recomendado)
-HTTP_ENABLE_RETRY_LOGGING=true        # Log reintentos
-HTTP_ENABLE_CB_LOGGING=true           # Log circuit breaker
-HTTP_ENABLE_SLOW_REQUEST_LOGGING=true # Log requests lentos
-HTTP_SLOW_REQUEST_THRESHOLD=2s        # Umbral para requests lentos
+export SERVICE_NAME=user-service
+export HTTP_ENABLE_REQUEST_LOGGING=true
+export HTTP_ENABLE_ERROR_LOGGING=true
+export HTTP_ENABLE_RETRY_LOGGING=true
+export HTTP_ENABLE_CB_LOGGING=true
+export HTTP_ENABLE_SLOW_REQUEST_LOGGING=true
+export HTTP_SLOW_REQUEST_THRESHOLD=2s
+go run ./internal/demo-httpclient
 ```
 
-## 🎯 **Beneficios**
+The [reference](../../docs/http-client.md#logging-controls) owns the complete
+defaults table and retry contract. Enable details locally, keep error/retry
+visibility in production, and choose slow thresholds appropriate to the service.
+Logging has a cost; the demonstration does not establish a zero-overhead guarantee.
 
-1. **Transparente**: API backwards-compatible al 100%
-2. **Configurable**: Control granular sin complejidad
-3. **Observabilidad**: Métricas útiles para APM y alertas
-4. **Performance**: Logging inteligente que no impacta rendimiento
-5. **Debugging**: Información detallada cuando se necesita
-6. **Producción-ready**: JSON estructurado para herramientas
-[demo-httpclient] Realizando GET a https://httpbin.org/get ...
-Status: 200
-Body: { ...json... }
-[demo-httpclient] Realizando POST a https://httpbin.org/post ...
-Status: 200
-Body: { ...json... }
-[demo-httpclient] Realizando GET con headers y query ...
-Status: 200
-Body: { ...json... }
+## 📊 Expected results and troubleshooting
+
+Expect section headings, HTTP status/body summaries, structured request fields,
+retry messages, and intentional error reports. Representative requests include
+GET/POST and calls with headers/query parameters; exact output and timing depend
+on endpoint availability and formatter selection.
+
+```text
+GET https://httpbin.org/get → status 200 and a JSON body
+POST https://httpbin.org/post → status 200 and a JSON body
+Failure/timeout examples → errors, retry attempts, or breaker rejection
 ```
 
----
-
-Consulta el código en `main.go` para ver cómo se implementa cada patrón.
+If the demo fails before a request, inspect dependency access. For DNS/TLS/timeouts,
+check network policy and endpoint reachability. For missing success logs, check
+the selected logger level and category flag. For JSON parse errors, inspect the
+actual response first. Use [main.go](main.go) to relate each emitted message to
+the example; consult the reference before transferring retry behavior to writes.

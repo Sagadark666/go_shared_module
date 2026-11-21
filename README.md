@@ -15,7 +15,7 @@
 
 Welcome to the **Shared Module**! This repository provides robust, reusable, and well-tested building blocks for Go microservices, including:
 
-- **🔌 Circuit Breaker Protection**: Automatic fault tolerance for all components
+- **🔌 Circuit Breaker Protection**: Integration for HTTP, MSSQL, Redis, and queues
 - Database connectors (MSSQL, Redis)
 - Queue/worker abstractions
 - HTTP client/server helpers
@@ -28,24 +28,24 @@ Our goal: **Empower your microservices with clean, idiomatic, and production-rea
 
 ## 🛡️ NEW: Circuit Breaker Protection
 
-**All shared module components now include transparent circuit breaker protection!**
+**HTTP clients, MSSQL, Redis, and queues include circuit breaker integration.**
+Configuration scope and defaults vary by component; see the reference below.
 
 - ✅ **Zero Breaking Changes**: Your existing code continues to work unchanged
 - ✅ **Automatic Fault Tolerance**: Protection against cascading failures
 - ✅ **Fail Fast**: Quick response when services are down
 - ✅ **Auto Recovery**: Automatic restoration when services recover
 
-[📖 Read the full Circuit Breaker documentation](./CIRCUIT_BREAKER.md)
+[📖 Read the full Circuit Breaker documentation](./docs/circuit-breaker.md)
+
+[🎯 Circuit breaker demo instructions](./internal/demo-circuitbreaker/README.md)
 
 ### Quick Demo
 
 ```bash
 # Run the circuit breaker demo
 cd go_shared_module
-go run ./examples/circuit_breaker_demo.go
-
-# Or use the script
-./scripts/run_circuit_breaker_demo.bat
+go run ./internal/demo-circuitbreaker
 ```
 
 ---
@@ -55,17 +55,61 @@ go run ./examples/circuit_breaker_demo.go
 ```
 go_shared_module/
 ├── go.mod, go.sum         # Go module files
+├── docs/                 # Component contracts and operational references
 ├── pkg/                  # Reusable packages (importable from any service)
 │   ├── db/               # Database connectors (mssql, redis, queue, etc.)
 │   ├── httpclient/       # HTTP client helpers
 │   ├── logging/          # Logging utilities
 │   └── ...
 ├── internal/             # Internal demos/tests (not for import)
-│   ├── demo-db/          # Demo: test MSSQL module
-│   └── demo-redis/       # Demo: test Redis module
+│   ├── demo-db-mssql/    # Manual SQL Server walkthrough
+│   ├── demo-db-redis/    # Redis and caching walkthrough
+│   ├── demo-db-queue/    # Redis queue/worker walkthrough
+│   ├── demo-httpclient/  # Outbound HTTP examples
+│   ├── demo-logging/     # Formatters, fields, and writers
+│   ├── demo-circuitbreaker/ # Failure/recovery examples
+│   └── demo-webserver/   # Routing and HTTP responses
 ├── scripts/              # Helper scripts (Docker, test runners, etc.)
 └── tools/                # Dev tools/utilities
 ```
+
+---
+
+<a id="documentation"></a>
+## 📚 Component Catalog and Documentation
+
+The README is the project entry point. Technical references in `docs/` describe
+library contracts, configuration, ownership, failure behavior, and limitations.
+Demo READMEs explain prerequisites, execution, walkthroughs, and expected output.
+All current references use the canonical module identity
+`github.com/Sagadark666/go_shared_module` and target the existing Go 1.26 baseline.
+
+| Component | Technical reference | Runnable demonstration |
+|---|---|---|
+| `pkg/circuitbreaker` | [Circuit breaker](docs/circuit-breaker.md) | [Failure and recovery](internal/demo-circuitbreaker/README.md) |
+| `pkg/db/mssql` | [MSSQL](docs/mssql.md) | [Named connections and transactions](internal/demo-db-mssql/README.md) |
+| `pkg/db/redis` | [Redis and caching](docs/redis.md) | [Global and injected cache](internal/demo-db-redis/README.md) |
+| `pkg/db/queue` | [Redis queues and workers](docs/queues.md) | [Queue operations and logging](internal/demo-db-queue/README.md) |
+| `pkg/httpclient` | [HTTP client](docs/http-client.md) | [Requests and retry diagnostics](internal/demo-httpclient/README.md) |
+| `pkg/logging` | [Logging](docs/logging.md) | [Formatters and advanced usage](internal/demo-logging/README.md) |
+| `pkg/webserver` | [Web server](docs/web-server.md) | [Routes and responses](internal/demo-webserver/README.md) |
+| `pkg/config` | [Configuration](docs/configuration.md) | No standalone demo; loader usage is in the reference |
+| `pkg/db/mongoqueue` | [MongoDB queue](docs/mongodb-queue.md) | No existing standalone demo |
+| `pkg/db/orchestrator` | [Domain models](pkg/db/orchestrator/models.go) | No standalone demo |
+
+The first nine packages warrant references because their configuration, lifecycle,
+failure behavior, or integration contracts exceed a quick-start example.
+`pkg/db/orchestrator` contains domain payload structs and nullable-phone conversion
+helpers, not an orchestrator service or database manager. Its source and this
+catalog are sufficient; call `NullTelefono.Telefono()` only when every pointer
+it dereferences is nonnil (`Valid()` checks only `Id_telefono`).
+The small public `tools` package currently contains a function-name helper used
+by routing and does not need a separate operational guide.
+
+[Historical project notes](shared-modules-resume.md) retain the original detailed
+Spanish API survey for provenance. They are not the current contract: use the
+English references and source for defaults and behavior. This preserves material
+not yet reconciled without duplicating the entire survey into each reference.
 
 ---
 
@@ -84,15 +128,21 @@ go mod tidy
 ### 2. Try a Demo (e.g., Redis)
 
 ```sh
-bash scripts/run-demo-db-redis.sh
+# With a disposable Redis instance already running:
+cd internal/demo-db-redis
+go run .
 ```
+
+See the [demo guide](internal/demo-db-redis/README.md) for connection settings,
+formatter experiments, and the known stale Dockerfile/script recipe. Existing
+helper scripts are not a substitute for checking their build/runtime requirements.
 
 ### 3. Use in Your Service
 
-After a release declaring the GitHub module identity has been published, add the module from your service directory:
+Add the published GitHub-native version from your service directory:
 
 ```sh
-go get github.com/Sagadark666/go_shared_module
+go get github.com/Sagadark666/go_shared_module@v0.2.0
 ```
 
 Select a published revision with the new module identity; older Azure-path releases are separate module identities. Existing consumers must update their dependency and import paths.
@@ -160,7 +210,10 @@ concurrency-safe writer if they share an output destination.
 ### MSSQL Connection
 ```go
 import "github.com/Sagadark666/go_shared_module/pkg/db/mssql"
-db, err := mssql.Connect(mssql.Config{ /* ... */ })
+manager := mssql.NewDBManager()
+manager.AddConfig("primary", &mssql.DBConfig{ /* explicit connection settings */ })
+defer manager.Close()
+err := manager.Connect(ctx, "primary")
 ```
 
 ### Redis JSON Cache
@@ -172,7 +225,8 @@ err := redis.SetJSON(ctx, "key", myStruct, 10*time.Minute)
 ### Queue Worker
 ```go
 import "github.com/Sagadark666/go_shared_module/pkg/db/queue"
-queue.Enqueue(ctx, job)
+q := queue.New("jobs", redisClient)
+err := q.Enqueue(ctx, job)
 ```
 
 ---
@@ -247,25 +301,18 @@ runtime, image, database readiness, or cleanup fails. Diagnostics identify the
 stage and redact the generated password. No test credentials are committed,
 saved in environment files, or intentionally printed.
 
-### Current Release-Validation Limitations
+### Validation Scope and Component Limitations
 
-The three existing `ExampleSmartFormatter_DevelopmentMode`,
-`ExampleSmartFormatter_ProductionMode`, and
-`ExampleSmartFormatter_DebuggingMode` names are preserved at the maintainer's
-request. Go vet interprets their uppercase suffixes as nonexistent methods, so
-the complete ordinary test/vet commands remain blocked by those diagnostics.
-Focused logger regression tests can be run separately without disabling vet:
+Run the commands above in the target environment; this documentation is not a
+stored claim that infrastructure is available everywhere. Logger examples now
+use Go-compatible lowercase example suffixes. Requested container tests still
+require runtime access and image availability. Verify two independent integration
+runs and cleanup before relying on that environment for release validation.
 
-```bash
-GOWORK=off go test pkg/logging/logger.go pkg/logging/formatters.go pkg/logging/logger_test.go
-GOWORK=off go test -race pkg/logging/logger.go pkg/logging/formatters.go pkg/logging/logger_test.go
-```
-
-Container validation is not yet confirmed in the restricted implementation
-environment: Docker socket access is denied, and network restrictions prevent
-fetching Testcontainers and completing its `go.sum` metadata. Before release,
-complete dependency resolution, compile/run the integration test twice, verify
-cleanup, and resolve the retained example-name diagnostics.
+Source-verified component limitations (transaction commit-error reporting,
+context forwarding, hook dispatch, configuration reload, and queue recovery)
+are described in the [technical references](#documentation). Their documentation
+does not change existing runtime behavior.
 
 ---
 

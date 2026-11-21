@@ -1,185 +1,97 @@
-# 🗄️ Demo MSSQL Package - Showcase Completo
+# 🗄️ MSSQL Demo — Complete Feature Walkthrough
 
-Este demo demuestra paso a paso todas las funcionalidades implementadas en el paquete `pkg/db/mssql`, incluyendo logging avanzado, circuit breaker protection, y dependency injection.
+[Project](../../README.md) · [MSSQL reference](../../docs/mssql.md) · [Logging](../../docs/logging.md) · [Circuit breaker](../../docs/circuit-breaker.md)
 
-## 🎯 **Funcionalidades Demostradas**
+The [program](main.go) demonstrates named connections, injected loggers,
+per-connection query/slow-query visibility, failure simulation, transactions, and
+resource cleanup. Library contracts and limitations live in the reference;
+this page explains how to run and interpret the demonstration.
 
-### ✅ **1. Sistema de Logging Avanzado**
-- **Dependency injection** de loggers personalizados
-- **Logging configurable** por conexión
-- **Detección automática** de queries lentas
-- **Logging estructurado** con campos contextuales
-- **Múltiples niveles** de logging (DEBUG, INFO, WARN, ERROR)
+## 🚀 Prerequisites and execution
 
-### ✅ **2. Circuit Breaker Protection**
-- **Protección automática** contra fallas de BD
-- **Recovery automático** cuando el servicio se recupera
-- **Configuración específica** para bases de datos
-- **Logging detallado** de estados del circuit breaker
+Use Go 1.26.0+, provisioned dependencies, and an accessible development SQL Server.
+The SQL user must be allowed to execute the demo's SQL, including temporary-table
+operations. Use disposable data: deliberate bad queries are part of the exercise.
+The manual demo does not provision SQL Server or reuse the integration test's container.
 
-### ✅ **3. Gestión de Conexiones**
-- **Múltiples conexiones** con configuraciones independientes
-- **Pool de conexiones** configurables
-- **Timeouts** y manejo de contextos
-- **Cleanup automático** de recursos
-
-### ✅ **4. Transacciones con Logging**
-- **Transacciones automáticas** con rollback
-- **Logging detallado** de operaciones transaccionales
-- **Manejo de errores** robusto
-
-## 🚀 **Cómo Ejecutar el Demo**
-
-### **Prerrequisitos**
 ```bash
-# 1. SQL Server ejecutándose (local o remoto)
-# 2. Variables de entorno configuradas (opcional)
-# 3. Go 1.26.0+ instalado
+export DB_HOST_PRIMARY=localhost
+export DB_DATABASE_PRIMARY=master
+export DB_USER_PRIMARY=sa
+# Supply DB_PASSWORD_PRIMARY securely in your environment.
+export DB_PORT_PRIMARY=1433
+
+# Optional secondary connection; the demo attempts it separately.
+export DB_HOST_SECONDARY=localhost
+export DB_DATABASE_SECONDARY=secondary_db
+export DB_USER_SECONDARY=sa
+# Supply DB_PASSWORD_SECONDARY securely.
+export DB_PORT_SECONDARY=1434
+go run ./internal/demo-db-mssql
 ```
 
-### **Variables de Entorno Opcionales**
-```bash
-# Configuración principal
-export DB_HOST_PRIMARY="localhost"
-export DB_DATABASE_PRIMARY="master"
-export DB_USER_PRIMARY="sa"
-export DB_PASSWORD_PRIMARY="yourStrongPassword"
-export DB_PORT_PRIMARY="1433"
+The demo builds explicit logging configuration in Go; do not assume setting
+`DB_ENABLE_QUERY_LOGGING` overrides those explicit values. Inspect `main.go` when
+experimenting with the selected logger, query flags, and 500ms slow threshold.
 
-# Configuración secundaria (opcional)
-export DB_HOST_SECONDARY="localhost"
-export DB_DATABASE_SECONDARY="secondary_db"
-export DB_USER_SECONDARY="sa"
-export DB_PASSWORD_SECONDARY="yourStrongPassword"
-export DB_PORT_SECONDARY="1434"
+## 📋 Eight steps
 
-# Configuración de logging
-export DB_ENABLE_QUERY_LOGGING="true"
-export DB_ENABLE_SLOW_QUERY_LOGGING="true"
-```
+1. **Logging setup:** DEBUG level, stdout, JSON formatter, caller information,
+   and demo/service metadata. Production-style JSON enables later analysis.
+2. **Dependency injection:** a `ManagerConfig` supplies a logger, service name,
+   and component name without changing manager method signatures.
+3. **Connection configuration:** primary/secondary `DBConfig` entries have
+   independent connection values and optional logger/slow-query controls.
+4. **Connection:** `Connect` creates a pool and checks it behind a per-name breaker.
+   Observe connection identity and elapsed-time fields.
+5. **Queries:** a simple arithmetic query demonstrates query text, duration,
+   success, and result logging. Detailed SQL logging is optional and may be sensitive.
+6. **Failure simulation:** nonexistent-table queries create intentional failures;
+   repeated failures can open the breaker. These messages are not necessarily
+   setup failures. Recovery depends on later permitted operations.
+7. **Transactions:** `WithTx` runs a callback with `*sql.Tx`; callback failure
+   rolls back. Read the reference's commit-error limitation before production use.
+8. **Final metrics and cleanup:** summary logs and `Close` release manager pools.
+   These are demo observations, not a universal global-manager metrics exporter.
 
-### **Ejecutar Demo**
-```bash
-cd go_shared_module/internal/demo-db-mssql
-go run main.go
-```
+## 📊 Representative output
 
-## 🧪 **Pruebas de integración aisladas**
+Expect step headings and structured records for configuration, connection, query,
+failure, transaction, and cleanup. Historical sample output below is illustrative;
+timestamps, caller lines, language, and exact field sets can change.
 
-El demo mantiene su configuración manual. La prueba automatizada de
-`pkg/db/mssql` usa un contenedor desechable y no requiere ese servidor externo.
+## 🔧 Experiments and common problems
 
-Desde la raíz del repositorio, con un runtime compatible con Docker disponible:
+For file output, use `logging.NewFileWriter` with an application-owned `Close`;
+see the [writer example](../../docs/logging.md#writers-files-and-hooks).
+For environment-sensitive logging, set `EnableQueryLogging` explicitly and choose
+`SlowQueryThreshold` as a duration. Those fields customize diagnostics, not the
+MSSQL breaker's fixed preset.
+
+- Connection refused: verify SQL Server, host, port, network policy, and credentials.
+- Secondary connection fails: provision that database/server or focus on primary;
+  it is independent configuration, not automatic failover.
+- Permission errors: inspect the SQL statements and grant only development permissions.
+- Breaker open: inspect the earlier failures and allow the open-state wait/probe.
+- No query logs: check DEBUG level and flags. Slow logging is a threshold, not a deadline.
+
+## 🧪 Isolated integration validation
+
+Unlike this manual demo, the tagged test provisions a disposable SQL Server:
 
 ```bash
 GOWORK=off go test -tags=integration -run '^TestDBManager_ConnectAndTx$' -count=1 -timeout=10m -v ./pkg/db/mssql
 ```
 
-La imagen fijada es `mcr.microsoft.com/mssql/server:2022-CU18-ubuntu-22.04`.
-La prueba acepta explícitamente su EULA, usa Developer edition, genera una
-contraseña temporal, obtiene un puerto dinámico, verifica disponibilidad SQL y
-crea una base aislada. `t.Cleanup` cierra conexiones y elimina la base y el
-contenedor incluso si una aserción falla. No hay fallback a `localhost:1433`.
+The [testing guide](../../README.md#testing) owns runtime/image requirements,
+license acceptance, random credentials, dynamic ports, readiness, cleanup, and
+repeated-run instructions. Ordinary tests do not start SQL Server; explicitly
+requested integration tests fail rather than silently skip unavailable infrastructure.
 
-Las pruebas normales (`GOWORK=off go test ./...`) no inician contenedores.
-Las pruebas solicitadas con `integration` fallan si falta infraestructura,
-en lugar de omitirse. Consulte [la guía de pruebas](../../README.md#testing)
-para requisitos, límites de tiempo, repetición y bloqueos de validación conocidos.
+## 📄 Representative Historical Output
 
-## 📋 **Pasos del Demo Explicados**
-
-### **PASO 1: Configurar Logging**
-```go
-// Crear logger personalizado con JSON formatter
-logger := logging.New(logging.Config{
-    Level:       logging.DEBUG,
-    Output:      os.Stdout,
-    Formatter:   &logging.JSONFormatter{},
-    CallerDepth: 3,
-})
-```
-**Muestra:** Configuración de sistema de logging estructurado
-
-### **PASO 2: Dependency Injection**
-```go
-// Manager con logger personalizado
-managerConfig := &mssql.ManagerConfig{
-    Logger:        logger,
-    ServiceName:   "mssql-demo-service",
-    ComponentName: "database-manager",
-}
-dbManager := mssql.NewDBManagerWithConfig(managerConfig)
-```
-**Muestra:** Inyección de dependencias opcional preservando compatibilidad
-
-### **PASO 3: Configuraciones de BD**
-```go
-// Configuración con logging completo
-primaryConfig := &mssql.DBConfig{
-    // ... configuración de conexión
-    Logger:                 logger,           // Logger específico
-    EnableQueryLogging:     true,            // Logging de queries
-    EnableSlowQueryLogging: true,            // Detección de queries lentas
-    SlowQueryThreshold:     500 * time.Millisecond,
-}
-```
-**Muestra:** Configuración granular de logging por conexión
-
-### **PASO 4: Conexiones con Circuit Breaker**
-```go
-// Conexión protegida por circuit breaker
-err := dbManager.Connect(ctx, "primary")
-```
-**Muestra:** 
-- Conexión automática con circuit breaker
-- Logging de métricas de conexión
-- Manejo de timeouts y errores
-
-### **PASO 5: Operaciones con Logging**
-```go
-// Query con logging automático
-rows, err := dbManager.QueryContext(ctx, "primary", "SELECT 1+1")
-```
-**Muestra:**
-- Logging automático de queries (si habilitado)
-- Detección de queries lentas
-- Métricas de duración y rendimiento
-- Logging de errores detallado
-
-### **PASO 6: Simulación de Fallas**
-```go
-// Simular fallas para activar circuit breaker
-_, err := dbManager.QueryContext(ctx, "primary", "SELECT * FROM tabla_inexistente")
-```
-**Muestra:**
-- Activación automática del circuit breaker
-- Logging de fallas y recovery
-- Transiciones de estado automáticas
-
-### **PASO 7: Transacciones**
-```go
-// Transacción con logging
-err := dbManager.WithTx(ctx, "primary", func(tx *sql.Tx) error {
-    // Operaciones transaccionales con logging automático
-    return nil
-})
-```
-**Muestra:**
-- Transacciones automáticas con rollback
-- Logging detallado de operaciones
-- Manejo robusto de errores
-
-### **PASO 8: Métricas y Cleanup**
-```go
-// Cleanup automático con logging
-dbManager.Close()
-```
-**Muestra:**
-- Métricas finales del demo
-- Cleanup automático de recursos
-- Logging de estado final
-
-## 📊 **Ejemplo de Output del Demo**
+These retained examples illustrate message/field shapes, not exact current output.
+Runtime messages remain in their original language; caller lines and times are historical.
 
 ```
 🚀 MSSQL Package Demo - Complete Feature Showcase
@@ -232,56 +144,3 @@ dbManager.Close()
 ✅ Demo completado exitosamente!
 ================================================================================
 ```
-
-## 🔧 **Configuración Avanzada**
-
-### **Logger Personalizado**
-```go
-// Logger con archivo de salida
-fileWriter, _ := logging.NewFileWriter("./logs", "mssql-demo")
-logger := logging.New(logging.Config{
-    Level:     logging.INFO,
-    Output:    fileWriter,
-    Formatter: &logging.JSONFormatter{},
-})
-```
-
-### **Circuit Breaker Personalizado**
-```go
-// Configuración específica por entorno
-config := &mssql.DBConfig{
-    // ... configuración de conexión
-    EnableQueryLogging:     os.Getenv("ENVIRONMENT") == "development",
-    SlowQueryThreshold:     time.Duration(getEnvInt("SLOW_QUERY_MS", 1000)) * time.Millisecond,
-}
-```
-
-## 🎯 **Casos de Uso del Demo**
-
-### **✅ Desarrollo**
-- Verificar integración de logging
-- Probar configuraciones de circuit breaker
-- Validar dependency injection
-
-### **✅ Testing**
-- Simular fallas de BD
-- Verificar recovery automático
-- Probar diferentes configuraciones
-
-### **✅ Producción**
-- Monitoring de queries lentas
-- Alertas de circuit breaker
-- Métricas de rendimiento
-
-## 🚨 **Notas Importantes**
-
-1. **SQL Server requerido:** El demo necesita una instancia de SQL Server accesible
-2. **Permisos:** El usuario debe tener permisos para crear tablas temporales
-3. **Network:** Verificar conectividad y puertos de BD
-4. **Logs:** Los logs en formato JSON permiten mejor análisis posterior
-
-## 📚 **Referencias**
-
-- [Documentación Circuit Breaker](../../../pkg/circuitbreaker/README.md)
-- [Documentación Logging](../../../pkg/logging/README.md)  
-- [Documentación MSSQL Package](../../../pkg/db/mssql/README.md)

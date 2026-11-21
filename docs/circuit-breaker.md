@@ -2,7 +2,11 @@
 
 ## 🔧 Overview
 
-This implementation adds transparent circuit breaker protection to all shared module components:
+This is the cross-component library reference for configuration, usage, monitoring,
+and troubleshooting. Runnable examples are documented separately in the
+[circuit breaker demo](../internal/demo-circuitbreaker/README.md).
+
+Circuit breaker integration is available in:
 
 - **HTTP Client**: Protects external API calls
 - **Database (MSSQL)**: Protects database operations
@@ -28,11 +32,19 @@ CIRCUIT_BREAKER_LOGGING=true                    # Default: true
 
 ### HTTP Client Configuration
 
+**Configuration scope:** the environment variables above configure the global
+manager on its first use, including `Get`, `GetWithConfig`, the `Execute*` helpers,
+and package-level Redis. They are not reloaded dynamically and do not control
+breakers created directly with `New`: HTTP clients, MSSQL, Redis `CacheService`,
+and queue instances use their own configuration. `GetAllMetrics` and
+`CIRCUIT_BREAKER_LOGGING` likewise cover manager-registered breakers only.
+
+`httpclient.New(nil)` uses `DefaultConfig()` with protection enabled. An explicit
+`Config` is used as supplied; omitting `CircuitBreakerEnabled` leaves it false.
+
 ```go
 // Option 1: Use defaults (circuit breaker enabled with sensible defaults)
-client := httpclient.New(&httpclient.Config{
-    Timeout: 30 * time.Second,
-})
+client := httpclient.New(nil)
 
 // Option 2: Custom circuit breaker settings
 client := httpclient.New(&httpclient.Config{
@@ -55,12 +67,10 @@ client := httpclient.New(&httpclient.Config{
 
 ```go
 // Code works exactly the same as before
-client := httpclient.New(&httpclient.Config{
-    Timeout: 30 * time.Second,
-})
+client := httpclient.New(nil)
 
 //  Automatically protected by circuit breaker
-response, err := client.Get(ctx, "https://api.example.com/users")
+response, err := client.Get(ctx, "https://api.example.com/users", nil)
 if err != nil {
     // Could be:
     // - Normal HTTP error
@@ -131,7 +141,7 @@ if err != nil {
 ### Getting Circuit Breaker Metrics
 
 ```go
-// Get metrics for all circuit breakers
+// Get metrics for breakers registered with the global manager
 metrics := circuitbreaker.GetAllMetrics()
 
 for name, metric := range metrics {
@@ -143,7 +153,7 @@ for name, metric := range metrics {
 ### Checking Circuit Breaker State
 
 ```go
-// Check if circuit breakers are enabled globally
+// Check whether the global manager is enabled
 if circuitbreaker.IsEnabled() {
     fmt.Println("Circuit breakers are enabled")
 }
@@ -167,7 +177,7 @@ case circuitbreaker.StateHalfOpen:
 ```go
 import "github.com/Sagadark666/go_shared_module/pkg/circuitbreaker"
 
-response, err := client.Get(ctx, url)
+response, err := client.Get(ctx, url, nil)
 if err != nil {
     if circuitbreaker.IsCircuitOpenError(err) {
         // Circuit breaker is open - service is down
@@ -190,11 +200,22 @@ if err != nil {
 2. **Open (Failing Fast)**: All requests fail immediately
    - After timeout period → Half-Open
 
-3. **Half-Open (Testing)**: Limited requests allowed
+3. **Half-Open (Testing)**: Requests allowed to test recovery
    - If successful → Closed
    - If failed → Open
 
-### Default Configurations
+`MaxTestRequests` is used as a success-count threshold for closing, not a
+concurrent-request limit. A successful closed-state call resets the failure
+count. `Timeout` is the open-state wait, not an operation deadline;
+`ExecuteContext` checks cancellation before entry and passes the context onward.
+
+### Helper Configuration Presets
+
+The table describes the helpers in `pkg/circuitbreaker/helpers.go`, not universal
+component defaults. MSSQL uses `DatabaseConfig`. HTTP defaults to 5/10s/30s when
+constructed with `nil`. Queue `New` defaults to 3/5s/15s. Package-level Redis uses
+the global manager. Redis `CacheService` uses `CacheConfig`, with nonpositive
+breaker values falling back to `circuitbreaker.New` defaults (5/10s/30s).
 
 | Component | Max Failures | Timeout | Reset Timeout |
 |-----------|-------------|---------|---------------|
@@ -231,12 +252,13 @@ result, err := cb.ExecuteContext(ctx, func(ctx context.Context) (interface{}, er
 ### Disabling Circuit Breakers
 
 ```bash
-# Disable globally via environment
+# Disable manager-created breakers; directly constructed breakers are unaffected
 export CIRCUIT_BREAKER_ENABLED=false
 ```
 
 ```go
-// Or disable for specific components by setting CircuitBreakerEnabled: false
+// HTTP and queue support CircuitBreakerEnabled: false.
+// MSSQL and Redis CacheService do not expose this boolean.
 client := httpclient.New(&httpclient.Config{
     Timeout: 30 * time.Second,
     CircuitBreakerEnabled: false,  // Disable just for this client
@@ -244,6 +266,9 @@ client := httpclient.New(&httpclient.Config{
 ```
 
 ## 📊 Benefits
+
+The comparison below is illustrative, not a latency or concurrency guarantee.
+Opening a circuit does not cancel operations already in flight.
 
 ### Before Circuit Breaker
 - Service outage → All requests wait for timeout (30s each)
@@ -267,25 +292,25 @@ client := httpclient.New(&httpclient.Config{
 ## 🔧 Migration Notes
 
 - ✅ **Zero Code Changes Required**: Existing code continues to work
-- ✅ **Backward Compatible**: Can be disabled if needed
-- ✅ **Gradual Rollout**: Enable/disable per environment
+- ✅ **Backward Compatible**: HTTP and queue protection can be disabled per instance
+- ✅ **Gradual Rollout**: Configure manager-created and component-local breakers separately
 - ✅ **Safe Defaults**: Conservative settings to start with
 
 ## 🐛 Troubleshooting
 
 ### Circuit Breaker Not Working
-- Check `CIRCUIT_BREAKER_ENABLED=true`
+- Check the component configuration; `CIRCUIT_BREAKER_ENABLED` only controls manager-created breakers
 - Verify configuration values are valid
 - Check logs for circuit breaker state changes
 
 ### Too Sensitive (Opens Too Often)
 - Increase `MaxFailures` threshold
-- Increase `Timeout` duration
+- Check `ResetTimeout` and successful calls that reset the failure count; `Timeout` controls the open-state wait
 - Check if errors are actually recoverable
 
 ### Not Sensitive Enough (Doesn't Open)
 - Decrease `MaxFailures` threshold
-- Decrease `Timeout` duration
+- Check failure-count resets; decreasing `Timeout` changes the open-state wait, not the opening threshold
 - Verify error conditions are being detected
 
 ## 📚 References
@@ -293,3 +318,45 @@ client := httpclient.New(&httpclient.Config{
 - [Circuit Breaker Pattern](https://martinfowler.com/bliki/CircuitBreaker.html)
 - [Microservices Patterns](https://microservices.io/patterns/reliability/circuit-breaker.html)
 - [Go Circuit Breaker Libraries](https://awesome-go.com/#utilities)
+
+## 🗺️ State Diagram and Observability Integrations
+
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│     CLOSED      │───▶│      OPEN       │───▶│   HALF-OPEN     │
+│                 │    │                 │    │                 │
+│ Normal operation│    │ Rejecting calls │    │ Testing recovery│
+│ Counting fails  │    │ Fail fast       │    │ Recovery calls   │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+         ▲                                                 │
+         │                                                 │
+         └─────────────────────────────────────────────────┘
+                           Success threshold met
+```
+
+The success threshold is not a concurrent-request cap. Applications may export
+metrics such as the following; no Prometheus collector is implemented here:
+
+```
+circuit_breaker_state{name="my-service"} 0|1|2  # closed|open|half-open
+circuit_breaker_requests_total{name="my-service",result="success|failure"}
+circuit_breaker_duration_seconds{name="my-service"}
+```
+
+A custom state-change callback can emit structured data shaped like this example;
+it is not the literal output of the manager's built-in printf callback:
+
+```json
+{
+  "timestamp": "2025-07-30T10:30:00Z",
+  "level": "info",
+  "service": "my-service",
+  "circuit_breaker": {
+    "name": "payment-service",
+    "state_from": "closed",
+    "state_to": "open",
+    "failure_count": 3,
+    "success_count": 15
+  }
+}
+```

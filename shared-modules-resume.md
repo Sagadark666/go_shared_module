@@ -1,5 +1,14 @@
 # 📋 Shared Modules - Resumen del Proyecto
 
+> **Historical background, not the current API contract.** This original Spanish
+> survey is retained intact below to preserve its detailed type descriptions,
+> examples, and architectural history. Some default, lifecycle, and behavior
+> claims are outdated. Current, source-checked English references are linked from
+> the [component catalog](README.md#documentation); use those for implementation.
+> In particular, consult the current references for transaction commit errors,
+> context propagation, hook dispatch, configuration reload, breaker scope, and
+> delivery/recovery limitations. Historical snippets are not executable validation.
+
 ## 🎯 Introducción General
 
 El proyecto **Shared Modules** es una biblioteca reutilizable de Go que proporciona componentes comunes para aplicaciones empresariales. Está diseñado para facilitar el desarrollo de microservicios mediante la provisión de funcionalidades core como:
@@ -5530,4 +5539,3 @@ case config.IsStaging():
 - `github.com/redis/go-redis/v9`
 - `github.com/Sagadark666/go_shared_module/pkg/circuitbreaker`
 - `github.com/Sagadark666/go_shared_module/pkg/logging`
-```

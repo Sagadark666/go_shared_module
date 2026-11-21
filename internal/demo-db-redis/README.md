@@ -1,217 +1,122 @@
-# 🚀 Demo Redis Package - Shared Module
+# ⚡ Redis Demo — Shared Module
 
-Este demo demuestra todas las capacidades avanzadas del paquete `pkg/db/redis` del shared module, incluyendo logging detallado, circuit breaker, dependency injection, y operaciones específicas de validación.
+[Project](../../README.md) · [Redis reference](../../docs/redis.md) · [Logging](../../docs/logging.md) · [Circuit breaker](../../docs/circuit-breaker.md)
 
-## 📋 Tabla de Contenidos
+## 📋 Navigation
 
-- [🎯 Objetivos del Demo](#-objetivos-del-demo)
-- [🏗️ Arquitectura](#️-arquitectura)
-- [🚀 Ejecución Rápida](#-ejecución-rápida)
-- [📊 Pasos del Demo](#-pasos-del-demo)
-- [🔧 Configuración Avanzada](#-configuración-avanzada)
-- [📝 Logs y Monitoreo](#-logs-y-monitoreo)
-- [🧪 Casos de Uso](#-casos-de-uso)
-- [🛠️ Troubleshooting](#️-troubleshooting)
+- [Purpose and architecture](#purpose-and-architecture)
+- [Execution](#execution)
+- [Walkthrough](#walkthrough)
+- [Output and troubleshooting](#output-and-troubleshooting)
 
-## 🎯 Objetivos del Demo
+<a id="purpose-and-architecture"></a>
+## 🎯 Purpose and architecture
 
-Este demo está diseñado para mostrar:
+The [program](main.go) demonstrates migration from global Redis operations to an
+independent cache service, with injected logging and validation-cache helpers.
 
-✅ **Backward Compatibility**: Uso tradicional del paquete Redis sin cambios de API  
-✅ **Logging Avanzado**: Integración completa con el sistema de logging estructurado  
-✅ **Circuit Breaker**: Protección automática contra fallos de Redis  
-✅ **Dependency Injection**: Uso avanzado con configuración específica por servicio  
-✅ **Operaciones Específicas**: Funciones especializadas para casos de uso comunes  
-✅ **Monitoreo de Performance**: Detección de operaciones lentas y métricas detalladas  
-
-## 🏗️ Arquitectura
-
-```
-Demo Redis Package
-├── 🔌 Conexión Redis (con circuit breaker)
-├── 📊 Logging Estructurado (JSON + archivo)
-├── 🏗️ Dependency Injection (CacheService)
-├── 🔍 Operaciones de Validación
-└── 📈 Monitoreo de Performance
+```text
+Redis demo
+├── Global client and manager-created circuit breaker
+├── Structured logging: console plus rotating file
+├── Independent CacheService with dependency injection
+├── Service/job validation-cache keys
+└── Optional continuous monitoring
 ```
 
-### Componentes Principales:
+This is an operational walkthrough, not a benchmark or a durable work queue.
+The library reference explains TTLs, JSON contracts, misses, ownership, and breaker scope.
 
-- **Global Redis Client**: Cliente compartido con backward compatibility
-- **CacheService**: Servicio con dependency injection para casos avanzados
-- **Circuit Breaker**: Protección automática contra fallos
-- **Structured Logging**: Logs JSON con contexto completo
-- **Performance Monitoring**: Detección de operaciones lentas
+<a id="execution"></a>
+## 🚀 Execution
 
-## 🚀 Ejecución Rápida
-
-### Prerequisitos
-
-```bash
-# Instalar y ejecutar Redis
-docker run -d --name redis-demo -p 6379:6379 redis:7-alpine
-
-# O usar Redis local
-redis-server
-```
-
-### Ejecutar Demo Básico
+Use Go 1.26.0+, provisioned dependencies, and an accessible disposable Redis.
+Start Redis separately (`redis-server`, or your existing container setup).
+The demo changes Redis data; do not use a production database.
 
 ```bash
 cd internal/demo-db-redis
-
-# ✅ Demo en modo desarrollo (formato legible con colores y emojis - AUTO-DETECTADO)
-go run main.go
-
-# ✅ Demo en modo compacto (menos verbose)
-LOG_COMPACT=true go run main.go
-
-# ✅ Demo en modo producción (JSON estructurado)
-ENV=production go run main.go
-
-# ✅ Demo en modo debugging (JSON legible con indentación)
-LOG_PRETTY=true go run main.go
-
-# ✅ Demo sin colores (para CI/CD - AUTO-DETECTADO)
-NO_COLOR=1 go run main.go
-
-# ✅ Demo con modo interactivo (monitoreo continuo)
-DEMO_INTERACTIVE=true go run main.go
-
-# ✅ Override manual de formato
-LOG_FORMAT=json-pretty go run main.go
-LOG_FORMAT=pretty go run main.go
-LOG_FORMAT=json go run main.go
+REDIS_ADDRESS=localhost:6379 go run .
+LOG_COMPACT=true go run .
+ENV=production go run .
+LOG_PRETTY=true go run .
+NO_COLOR=1 go run .
+DEMO_INTERACTIVE=true go run .
+LOG_FORMAT=json-pretty go run .
 ```
 
-### 🎯 Demo de Formatos de Logging
+This working directory matters: the program writes files under `../../logs`.
+`REDIS_PASSWORD` and `REDIS_DB` configure authentication/database where used by
+the demo. Check explicit configuration in `main.go`: a later step may supply
+values rather than inherit every variable. `SERVICE_NAME`, operation/slow-log
+flags, and duration thresholds are documented in the [Redis reference](../../docs/redis.md).
+For all formatter choices, use [logging](../../docs/logging.md#formatter-selection).
+The actual format comparison program is `../demo-logging`, not the obsolete
+`demo-logging-formats` directory.
 
-Para ver todos los formatos disponibles:
+The existing Dockerfile is stale: it uses a Go 1.23 builder and refers to the
+nonexistent `internal/demo-redis` directory. Do not use it as a current supported
+build recipe. Dockerfile/script changes are outside this documentation task;
+use the local Go invocation above. Redis itself may still run in a container.
+
+<a id="walkthrough"></a>
+## 📊 Nine walkthrough steps
+
+1. **Logging:** console and rotating-file writers; structured output for inspection.
+2. **Compatibility:** global `redis.Init()` reads its supported environment settings.
+3. **Basic operations:** Set/Get and JSON serialization before custom detailed logging.
+4. **Advanced initialization:** `InitWithConfig` injects a logger and slow threshold.
+5. **Detailed operations:** observe operation names, keys, elapsed time, errors,
+   and slow warnings. These are logs, not an automatically exported metrics service.
+6. **Dependency injection:** independent `CacheService` configuration and logger;
+   its client/breaker are distinct from the global connection.
+7. **Validation cache:** store/read/delete results by service and job ID, using
+   payloads with job ID, service, and result status. These helpers are not batch APIs.
+8. **Failure behavior:** inspect Redis errors and breaker rejection/recovery.
+9. **Interactive mode:** periodic monitoring/heartbeat examples until stopped.
+
+Use explicit complete connection settings when adapting the examples; a sparse
+`redis.Config{Logger: ...}` does not automatically retain the old address/DB.
+For independent user-cache examples, `CacheConfig` uses `RedisAddr`/`RedisDB`, not
+the global config's `Address`/`DB`. See the reference for working fragments.
+
+<a id="output-and-troubleshooting"></a>
+## 📝 Output and troubleshooting
+
+Development output shows time, caller, level, operation, key, component, and service.
+Compact mode groups fields on one line; production JSON retains machine-readable
+fields. Missing keys may appear as `redis: nil`; distinguish misses from outages.
+Warnings identify operations above the selected threshold, not canceled operations.
+
+| Symptom | Check |
+|---|---|
+| Cannot connect | `redis-cli ping`, address, credentials, DB, and network |
+| No detailed logs | Logger level plus `REDIS_ENABLE_OPERATION_LOGGING`; writable `../../logs` |
+| Circuit open | Earlier failures and Redis connectivity; see breaker scope |
+| Slow-operation warning | Server load/network and `SlowOperationThreshold` |
+| Unexpected file location | Launch directory and the explicit relative writer path |
 
 ```bash
-# Demo específico de formatos
-cd internal/demo-logging-formats
-go run main.go
+REDIS_ENABLE_OPERATION_LOGGING=true REDIS_SLOW_OPERATION_THRESHOLD=1ms go run .
+ls -la ../../logs/
 ```
 
-### Ejecutar con Docker
+The program demonstrates timing and connectivity observations, not guaranteed
+latency or automatic old-file retention. Close owned resources and inspect only
+disposable demo keys when cleaning up after an interrupted run.
 
-```bash
-# Construir imagen
-docker build -t redis-demo .
+## 📚 References
 
-# Ejecutar demo
-docker run --rm --link redis-demo:redis redis-demo
+- [Redis Go Client Documentation](https://redis.uptrace.dev/)
+- [Redis/cache contracts](../../docs/redis.md)
+- [Logging formats and file ownership](../../docs/logging.md)
+- [Circuit-breaker configuration](../../docs/circuit-breaker.md)
 
-# Modo interactivo
-docker run --rm --link redis-demo:redis -e DEMO_INTERACTIVE=true redis-demo
-```
+## 📄 Representative Historical Output
 
-## 📊 Pasos del Demo
+These retained examples illustrate message/field shapes, not exact current output.
+Runtime messages remain in their original language; caller lines and times are historical.
 
-### PASO 1: Configuración de Logging Avanzado 📝
-- Configuración de logger personalizado con archivo y consola
-- Formato JSON estructurado para análisis automático
-- Múltiples writers (consola + archivo)
-
-### PASO 2: Inicialización Básica - Backward Compatibility ⚡
-- Uso del método `redis.Init()` tradicional
-- Variables de entorno estándar
-- Sin modificaciones en código existente
-
-### PASO 3: Operaciones Básicas sin Logging 🔧
-- Operaciones Set/Get tradicionales
-- Serialización JSON automática
-- Sin logging personalizado (solo interno)
-
-### PASO 4: Inicialización Avanzada con Logging 🚀
-- Configuración completa con `redis.InitWithConfig()`
-- Logger personalizado integrado
-- Configuración de umbrales de performance
-
-### PASO 5: Operaciones con Logging Detallado 📊
-- Logs estructurados para cada operación
-- Detección automática de operaciones lentas
-- Métricas de duración y performance
-
-### PASO 6: Dependency Injection con CacheService 🏗️
-- Servicio independiente con configuración específica
-- Logger dedicado por servicio
-- Configuración granular de comportamiento
-
-### PASO 7: Operaciones Específicas de Validación 🔍
-- Funciones especializadas para validación de datos
-- Nomenclatura consistente de claves
-- Operaciones batch optimizadas
-
-### PASO 8: Circuit Breaker y Manejo de Errores ⚡
-- Protección automática contra fallos
-- Logging detallado de estados del circuit breaker
-- Recuperación automática
-
-### PASO 9: Modo Interactivo - Monitoreo Continuo 📈
-- Operaciones periódicas de monitoreo
-- Heartbeat automático
-- Limpieza automática de datos antiguos
-
-## 🔧 Configuración Avanzada
-
-### Variables de Entorno
-
-```bash
-# Conexión Redis
-REDIS_ADDRESS=localhost:6379          # Dirección del servidor Redis
-REDIS_PASSWORD=                       # Contraseña (opcional)
-REDIS_DB=0                           # Base de datos (0-15)
-
-# Configuración de Logging
-SERVICE_NAME=redis-demo              # Nombre del servicio
-REDIS_ENABLE_OPERATION_LOGGING=false # Logs de cada operación
-REDIS_ENABLE_SLOW_OPERATION_LOGGING=true # Logs de operaciones lentas
-REDIS_SLOW_OPERATION_THRESHOLD=100ms # Umbral para operaciones lentas
-
-# ✅ Nuevas opciones de formato de logging (SmartFormatter)
-ENV=development                  # development, production, local, staging, test
-LOG_FORMAT=pretty               # pretty, json, json-pretty, dev, debug
-LOG_PRETTY=true                 # Fuerza JSON legible con indentación
-LOG_COMPACT=true                # Formato compacto en desarrollo
-NO_COLOR=1                      # Deshabilitar colores
-TERM=xterm-256color             # Habilitar colores
-
-# ✅ Detección automática (no necesitas configurar)
-KUBERNETES_SERVICE_HOST=xxx     # Auto-detecta Kubernetes → JSON
-DD_API_KEY=xxx                  # Auto-detecta DataDog → JSON
-GITHUB_ACTIONS=true             # Auto-detecta CI/CD → JSON legible
-
-# Demo
-DEMO_INTERACTIVE=false               # Modo interactivo
-```
-
-### Configuración Programática
-
-```go
-config := &redis.Config{
-    Address:                    "localhost:6379",
-    Password:                   "",
-    DB:                         0,
-    Logger:                     customLogger,
-    ServiceName:                "my-service",
-    ComponentName:              "redis-cache",
-    EnableOperationLogging:     true,
-    EnableSlowOperationLogging: true,
-    SlowOperationThreshold:     50 * time.Millisecond,
-}
-
-redis.InitWithConfig(config)
-```
-
-## 📝 Logs y Monitoreo
-
-### ✅ SmartFormatter - Detección Automática de Entorno
-
-El sistema de logging ahora usa **SmartFormatter** que detecta automáticamente el entorno y ajusta el formato:
-
-#### 🔧 Modo Desarrollo (ENV=development o no definido):
 ```
 18:51:35.244 🔍 [DEBUG] cache.go:18
   📝 Executing Redis operation
@@ -237,7 +142,6 @@ El sistema de logging ahora usa **SmartFormatter** que detecta automáticamente 
      ❌ error: redis: nil
 ```
 
-#### 🔧 Modo Compacto (LOG_COMPACT=true):
 ```
 18:51:35.244 🔍 [DEBUG] cache.go:18
   📝 Executing Redis operation
@@ -248,13 +152,10 @@ El sistema de logging ahora usa **SmartFormatter** que detecta automáticamente 
   🔍 address: localhost:6379 • database: 0 • connection_duration: 2.345ms
 ```
 
-#### 🚀 Modo Producción (ENV=production):
 ```json
 {"timestamp":"2025-07-30T18:51:35.244848000Z","level":"debug","message":"Executing Redis operation","file":"cache.go:18","operation":"SET_VALIDATION_CACHE","key":"user-service_cache_id_1001","component":"redis-cache","service":"redis-advanced-demo"}
 {"timestamp":"2025-07-30T18:51:35.245000000Z","level":"info","message":"Connected to Redis successfully","file":"connection.go:65","address":"localhost:6379","database":0,"connection_duration":"2.345ms"}
 ```
-
-### Formato de Logs
 
 ```json
 {
@@ -269,171 +170,3 @@ El sistema de logging ahora usa **SmartFormatter** que detecta automáticamente 
   "duration_ms": 2
 }
 ```
-
-### Tipos de Logs
-
-| Nivel | Descripción | Cuándo se genera |
-|-------|-------------|------------------|
-| `DEBUG` | Operaciones normales | Cada operación (si está habilitado) |
-| `INFO` | Conexiones y configuración | Inicio, reconexión |
-| `WARN` | Operaciones lentas | Duración > threshold |
-| `ERROR` | Errores de operación | Fallos de Redis |
-| `FATAL` | Errores críticos | Fallos de inicialización |
-
-### Archivos de Log
-
-```
-logs/
-├── demo-redis-2025-07-30.log    # Logs diarios rotativos
-├── demo-redis-2025-07-29.log
-└── ...
-```
-
-## 🧪 Casos de Uso
-
-### 1. Migración de Código Existente
-
-```go
-//  ANTES (sigue funcionando igual)
-redis.Init()
-redis.Set(ctx, "key", "value", time.Hour)
-
-//  DESPUÉS (con logging avanzado)
-config := &redis.Config{Logger: myLogger}
-redis.InitWithConfig(config)
-redis.Set(ctx, "key", "value", time.Hour) // Ahora con logs!
-```
-
-### 2. Servicios con Configuración Específica
-
-```go
-// Servicio de cache de usuarios
-userCacheConfig := &redis.CacheConfig{
-    Logger:                 userServiceLogger,
-    ServiceName:           "user-service",
-    ComponentName:         "user-cache",
-    EnableOperationLogging: true,
-    SlowOperationThreshold: 10 * time.Millisecond,
-}
-
-userCache := redis.NewCacheService(userCacheConfig)
-userCache.SetJSON(ctx, "user:123", user, time.Hour)
-```
-
-### 3. Operaciones de Validación
-
-```go
-// Guardar resultado de validación
-result := ValidationResult{
-    JobID:   1001,
-    Service: "order-service", 
-    Status:  "success",
-}
-
-redis.SetValidationCache(ctx, "order-service", 1001, result, time.Hour)
-
-// Recuperar resultado
-var retrieved ValidationResult
-redis.GetValidationCache(ctx, "order-service", 1001, &retrieved)
-```
-
-## 🛠️ Troubleshooting
-
-### Problemas Comunes
-
-#### 1. Redis no conecta
-
-```bash
-# Verificar que Redis esté ejecutándose
-redis-cli ping
-# Respuesta esperada: PONG
-
-# Verificar logs del demo
-tail -f logs/demo-redis-*.log | grep -i error
-```
-
-#### 2. Logs no aparecen
-
-```bash
-# Verificar configuración de logging
-export REDIS_ENABLE_OPERATION_LOGGING=true
-go run main.go
-
-# Verificar permisos de escritura en logs/
-ls -la logs/
-```
-
-#### 3. Circuit Breaker se activa
-
-```json
-{
-  "level": "warn",
-  "message": "Redis operation failed - circuit breaker open",
-  "operation": "SET",
-  "error": "circuit breaker open"
-}
-```
-
-**Solución**: Verificar conectividad con Redis y esperar a que el circuit breaker se recupere automáticamente.
-
-#### 4. Operaciones lentas
-
-```json
-{
-  "level": "warn", 
-  "message": "Slow Redis operation detected",
-  "duration": "150ms",
-  "operation": "SET_JSON"
-}
-```
-
-**Solución**: Revisar la carga del servidor Redis o ajustar el umbral de `SlowOperationThreshold`.
-
-### Debug Mode
-
-```bash
-# Ejecutar con logs de debug
-export REDIS_ENABLE_OPERATION_LOGGING=true
-export REDIS_SLOW_OPERATION_THRESHOLD=1ms
-go run main.go
-```
-
-### Métricas de Performance
-
-El demo genera automáticamente métricas de:
-- Duración de operaciones
-- Frecuencia de operaciones lentas  
-- Estados del circuit breaker
-- Errores de conectividad
-
-## 📚 Referencias
-
-- [Redis Go Client Documentation](https://redis.uptrace.dev/)
-- [Circuit Breaker Pattern](../../pkg/circuitbreaker/README.md)
-- [Logging Package](../../pkg/logging/README.md)
-- [Shared Module Architecture](../../README.md)
-
----
-
-## 🎉 Conclusión
-
-Este demo demuestra cómo el paquete `pkg/db/redis` proporciona:
-
-✅ **Transparencia total** para desarrolladores existentes  
-✅ **Capacidades avanzadas** opcionales para nuevos proyectos  
-✅ **Observabilidad completa** con logging estructurado  
-✅ **Resiliencia** con circuit breaker integrado  
-✅ **Flexibilidad** con dependency injection  
-✅ **Experiencia de desarrollo mejorada** con SmartFormatter automático  
-
-### 🎨 Nuevas Características de Logging:
-
-- **🔄 Auto-detección de entorno**: Desarrollo vs Producción automático
-- **🎨 Formato visual**: Colores, emojis y estructura legible en desarrollo  
-- **📊 Campos prioritarios**: Información importante primero
-- **⚙️ Configuración flexible**: Variables de entorno para personalizar
-- **🚀 Performance en producción**: JSON compacto para sistemas de monitoreo
-
-El paquete está diseñado para crecer con tus necesidades: comenzar simple y añadir capacidades avanzadas cuando las necesites, **ahora con una experiencia de logging que no abruma a los desarrolladores**.
-
-**¡Disfruta desarrollando con Redis de manera profesional! 🚀**
