@@ -33,11 +33,14 @@ invalid ServeMux registrations may panic; configure before serving.
 `NewContext` carries writer/request plus a values map. `Set`/`Get` store local
 values; `Context()` returns the request context and `WithContext` updates it.
 `Param` reads route values, `Query` reads query parameters, and `ShouldBindJSON`
-decodes a body. It does not establish a full validation/authentication policy.
+decodes a body without imposing a size limit. Apply `http.MaxBytesReader` before
+calling it (generated applications use their own bounded JSON helper). It does
+not establish a full validation/authentication policy.
 Response helpers include `JSON`, `Text`, `Error`, `Redirect`, `NoContent`, and
 `File`. They write responses rather than returning an application-level error;
 handlers must choose status codes and return after terminal responses themselves.
-Only serve authorized file paths; a file response is not a sandbox.
+`Error` sanitizes 5xx messages to their HTTP status text; 4xx messages retain
+the caller-selected text. Only serve authorized file paths; a file response is not a sandbox.
 
 ## Managed server lifecycle
 
@@ -76,11 +79,23 @@ package-level panic-response contract from its presence. The standard HTTP serve
 has its own panic handling. `AuthMiddleware` provides a public middleware helper;
 inspect its validation callback contract before applying an application's policy.
 
-Structured request logs include method, path, status, duration, remote address,
-and user agent. CORS is browser policy, not authorization. Select allowed origins
-deliberately and verify preflight behavior with the client. The standalone router
-demo uses `net/http` directly and therefore does not demonstrate every managed
-server shutdown option.
+Structured request logs include method, matched route pattern (or
+`<unmatched>`), first response status and duration. Implicit writes/flushes are
+recorded as 200. Query strings, bodies, credentials, client addresses and user-agent
+values are not recorded. Wrappers expose `Unwrap` for `http.ResponseController`.
+
+The shared CORS fallback accepts configured origins without indexing an empty
+list. A wildcard produces `Access-Control-Allow-Origin: *` **without credentials**;
+explicit origins retain the legacy credentialed behavior. Only real preflights
+(OPTIONS with Origin and requested method) are intercepted. Disallowed methods,
+headers and origins get no permissive response headers; actual requests remain
+subject to application authentication/authorization. Origin-specific responses and
+preflights emit appropriate Vary values. Generated applications disable this
+fallback and own their configurable CORS policy in generated middleware; do not
+enable both layers.
+
+The standalone router demo uses `net/http` directly and therefore does not
+demonstrate every managed server shutdown option.
 
 ## Troubleshooting
 

@@ -26,6 +26,9 @@ func (c *Context) Text(status int, text string) {
 
 // Error envía una respuesta de error
 func (c *Context) Error(status int, message string) {
+	if status >= 500 {
+		message = http.StatusText(status)
+	}
 	http.Error(c.Response, message, status)
 }
 
