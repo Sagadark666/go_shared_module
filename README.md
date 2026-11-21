@@ -239,6 +239,12 @@ err := q.Enqueue(ctx, job)
 Use the installed Go 1.26 toolchain. Infrastructure-dependent MSSQL tests are
 excluded unless the `integration` build tag is explicitly selected.
 
+Run `make validate` for all five source checks with independent outcomes and a
+failing aggregate exit status. `make validate-integration` explicitly runs the
+isolated MSSQL suite with race detection. See the [validation guide](docs/validation.md)
+for reusable targets and generator LOCAL-pipeline integration. Individual commands
+remain available:
+
 ```bash
 GOWORK=off go build ./...
 GOWORK=off go vet ./...
