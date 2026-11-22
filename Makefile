@@ -13,10 +13,10 @@ validate:
 	done; exit $$result
 
 validate-unit:
-	GOWORK=off $(GO) test -count=1 ./...
+	GOWORK=off $(GO) test -json -count=1 ./...
 
 validate-race:
-	GOWORK=off $(GO) test -race -count=1 ./...
+	GOWORK=off $(GO) test -json -race -count=1 ./...
 
 validate-vet:
 	GOWORK=off $(GO) vet ./...
@@ -27,7 +27,7 @@ validate-build:
 validate-diff:
 	git diff --check
 
-# Existing integration-tagged tests currently live only in pkg/db/mssql.
-# Explicit selection; never falls back to an external database.
+# Explicit tags opt in to isolated infrastructure. Go discovers every package;
+# future integration packages cannot be omitted by a manually maintained list.
 validate-integration:
-	GOWORK=off $(GO) test -tags=integration -race -count=1 -timeout=$(INTEGRATION_TIMEOUT) -v ./pkg/db/mssql
+	GOWORK=off $(GO) test -json -tags=integration -race -count=1 -timeout=$(INTEGRATION_TIMEOUT) ./...
