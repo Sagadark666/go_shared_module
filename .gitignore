@@ -1,0 +1,65 @@
+# Local builds and demo executables
+/bin/
+/build/
+/dist/
+/go_shared_module
+/circuit_breaker_demo
+/demo-circuitbreaker
+/demo-db-mssql
+/demo-db-queue
+/demo-db-redis
+/demo-httpclient
+/demo-logging
+/demo-webserver
+/internal/demo-circuitbreaker/demo-circuitbreaker
+/internal/demo-db-mssql/demo-db-mssql
+/internal/demo-db-queue/demo-db-queue
+/internal/demo-db-redis/demo-db-redis
+/internal/demo-httpclient/demo-httpclient
+/internal/demo-logging/demo-logging
+/internal/demo-webserver/demo-webserver
+*.exe
+*.test
+
+# Go profiles and test output kept in the repository root
+/coverage/
+/coverage*.out
+/coverage*.txt
+/coverage*.html
+/*.cover
+/*.coverprofile
+/*.prof
+/go.work
+/go.work.sum
+
+# New runtime logs, local report copies, and temporary output
+/logs/
+/internal/demo-*/logs/
+/*.log
+/validation-results/
+/validation-artifacts/
+/tmp/
+
+# Private environments; keep shareable templates and examples
+.env
+.env.*
+!.env*.example
+!.env*.sample
+!.env*.tmpl
+!.env.template
+
+# Editor, operating-system, and temporary files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+*.tmp
+
+# Fixtures remain source assets even when they resemble runtime artifacts
+!**/testdata/**
+
+# Local agent instructions, including nested copies
+AGENTS.md
