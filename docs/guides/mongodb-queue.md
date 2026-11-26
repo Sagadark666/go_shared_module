@@ -1,5 +1,11 @@
 # 🍃 MongoDB Persistent Queue
 
+> **Current implementation:** this is the legacy MongoDB queue, not a qualified
+> adapter for the [portable task-queue contract](../architecture/portable_task_queue_contract.md).
+> Its current retry/claim behavior does not establish fenced ownership, abandoned
+> job recovery or Q-series conformance; native reliable-adapter mechanics remain
+> engineering work.
+
 [Project](../../README.md) · [Source](../../pkg/db/mongoqueue/mongoqueue.go) · [Redis queue comparison](queues.md)
 
 This package is a MongoDB-backed job queue, not a general-purpose MongoDB connector.

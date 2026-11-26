@@ -50,7 +50,7 @@ experimenting with the selected logger, query flags, and 500ms slow threshold.
    repeated failures can open the breaker. These messages are not necessarily
    setup failures. Recovery depends on later permitted operations.
 7. **Transactions:** `WithTx` runs a callback with `*sql.Tx`; callback failure
-   rolls back. Read the reference's commit-error limitation before production use.
+   rolls back. Read the reference's transaction outcome and version notes before use.
 8. **Final metrics and cleanup:** summary logs and `Close` release manager pools.
    These are demo observations, not a universal global-manager metrics exporter.
 

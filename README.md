@@ -31,7 +31,7 @@ Our goal: **Empower your microservices with clean, idiomatic, and production-rea
 **HTTP clients, MSSQL, Redis, and queues include circuit breaker integration.**
 Configuration scope and defaults vary by component; see the reference below.
 
-- ✅ **Zero Breaking Changes**: Your existing code continues to work unchanged
+- ✅ **Zero Breaking Changes**: Existing circuit-breaker integration retains its APIs
 - ✅ **Automatic Fault Tolerance**: Protection against cascading failures
 - ✅ **Fail Fast**: Quick response when services are down
 - ✅ **Auto Recovery**: Automatic restoration when services recover
@@ -81,6 +81,14 @@ go_shared_module/
 The README is the project entry point. Technical references in `docs/` describe
 library contracts, configuration, ownership, failure behavior, and limitations.
 Demo READMEs explain prerequisites, execution, walkthroughs, and expected output.
+The [portable task-queue contract](docs/architecture/portable_task_queue_contract.md)
+and [Redis adapter architecture](docs/architecture/redis_queue_architecture.md)
+are approved target specifications, not implemented reliable-queue capabilities.
+Current Redis lists and MongoDB queues retain the limitations in their guides.
+Ecosystem governance and canonical qualification belong to repository
+`microservice_template_generator`, `docs/architecture/versioned_ecosystem_governance.md`
+and `docs/validation/go_microservice_generator_validation_matrix.md` respectively.
+Passing source tests or demos is not general production qualification.
 All current references use the canonical module identity
 `github.com/Sagadark666/go_shared_module` and target the existing Go 1.26 baseline.
 
@@ -241,7 +249,7 @@ excluded unless the `integration` build tag is explicitly selected.
 
 Run `make validate` for all five source checks with independent outcomes and a
 failing aggregate exit status. `make validate-integration` explicitly runs the
-isolated MSSQL suite with race detection. See the [validation guide](docs/validation/validation.md)
+integration-tagged tests across all packages with race detection (currently MSSQL). See the [validation guide](docs/validation/validation.md)
 for reusable targets and generator LOCAL-pipeline integration. Individual commands
 remain available:
 
@@ -315,8 +323,9 @@ use Go-compatible lowercase example suffixes. Requested container tests still
 require runtime access and image availability. Verify two independent integration
 runs and cleanup before relying on that environment for release validation.
 
-The current unreleased MSSQL checkout corrects transaction commit-error reporting
-and query context forwarding; published `v0.2.0` still has those defects.
+The local `v0.2.1` tag contains the MSSQL commit-error and query-context fixes;
+the historical `v0.2.0` implementation has those defects. See the
+[MSSQL version notes](docs/guides/mssql.md#transactions) for the inspected-source scope.
 Other source-verified component limitations (hook dispatch, configuration reload,
 and queue recovery)
 are described in the [technical references](#documentation). Their documentation

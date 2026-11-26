@@ -59,9 +59,10 @@ caller context to the context-aware SQL operations; no extra query deadline is
 introduced. Drivers must support cancellation to interrupt in-flight operations.
 Returned rows and statements remain caller-owned and must be closed.
 
-The released `v0.2.0` query wrapper still calls non-context `Query`; the correction
-is currently unreleased. These checkout guarantees require a release containing
-the fix or an explicit local module replacement, not merely selecting `v0.2.0`.
+The historical `v0.2.0` query wrapper calls non-context `Query`. The local
+`v0.2.1` tag contains the context-forwarding correction; selecting `v0.2.0` does
+not include it. This documents inspected tagged source, not a fresh remote
+download or qualification result.
 
 ## Transactions
 
@@ -84,9 +85,9 @@ second driver transaction call. A commit error is observable but does not itself
 establish the server-side outcome. Transaction statements must use `tx`; manager
 methods operate on the pool, outside that transaction.
 
-The released `v0.2.0` implementation can lose deferred commit errors. The current
-checkout corrects this without changing the public signature; release adoption
-is a separate step. Hermetic driver tests inject commit/rollback failures and
+The historical `v0.2.0` implementation can lose deferred commit errors; the local
+`v0.2.1` tag contains the correction without a public signature change. Consumer
+adoption and qualification remain separate steps. Hermetic driver tests inject commit/rollback failures and
 context cancellation independently of the isolated SQL Server integration suite.
 
 ## Observability and resilience

@@ -1,5 +1,14 @@
 # 🚀 Redis Queues and Workers
 
+> **Current implementation:** this guide covers the legacy list-based queue.
+> The approved replacement is specified by the [portable contract](../architecture/portable_task_queue_contract.md)
+> and [Redis Streams architecture](../architecture/redis_queue_architecture.md).
+> Those target guarantees are not implemented here. Existing API compatibility
+> does not imply indefinite retention: D05 permits retirement only after replacement
+> qualification and internal-consumer verification. The worker-safety additions
+> below describe this checkout; `StartWorkerWithDone` is absent from the local
+> `v0.2.2` tag, so the generator's published pin does not include that addition.
+
 [Project](../../README.md) · [Demo](../../internal/demo-db-queue/README.md) · [Source](../../pkg/db/queue/)
 
 ## Queue and client ownership

@@ -17,6 +17,11 @@ Circuit breaker integration is available in:
 
 **Developers continue using the same API as before. Circuit breaker protection is added transparently.**
 
+This compatibility statement concerns the existing circuit-breaker integration,
+not an indefinite ecosystem compatibility promise. D05 governance (repository
+`microservice_template_generator`, `docs/architecture/versioned_ecosystem_governance.md`)
+permits declared breaking v0 evolution and qualified staged legacy retirement.
+
 ## 🎯 Configuration
 
 ### Environment Variables

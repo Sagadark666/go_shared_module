@@ -2,6 +2,15 @@
 
 [Project README](../../README.md) · [MSSQL integration](../guides/mssql.md)
 
+This guide describes implemented commands, not an independent qualification
+policy. The canonical authority is CONS-04 in repository
+`microservice_template_generator`, `docs/validation/go_microservice_generator_validation_matrix.md`.
+Scenario registries define executable inputs; reports establish observed outcomes.
+The [portable queue contract](../architecture/portable_task_queue_contract.md)
+and [Redis architecture](../architecture/redis_queue_architecture.md) define the
+approved target, not current legacy queue guarantees. Q/G requirements are planned
+qualification, not evidence from existing tests.
+
 Run ordinary source validation from this repository:
 
 ```bash
@@ -29,6 +38,13 @@ its exit code. The generator's LOCAL validation pipeline invokes each named targ
 against the exact selected checkout and records each target's output, duration,
 exit code and classification in its existing consolidated report. There is no
 second report format here. Keep these target names compatible with that runner.
+The current generator runner emits schema 4; shared source command outcomes are
+not separate generated scenarios. LOCAL includes these five checks; REMOTE leaves
+the shared-source stage non-applicable/NOT RUN because source qualification belongs
+to publication. The runner does not enforce the target compatibility graph,
+consumer dependency approval, candidate workflow or publication/promotion gates
+specified by CONS-03 (repository `microservice_template_generator`,
+`docs/architecture/versioned_ecosystem_governance.md`).
 
 ## Explicit isolated integration
 
@@ -64,6 +80,12 @@ failed SQL assertions, race reports and cleanup failures remain failures. Preser
 original test output when sharing evidence. No global Docker, Git, Go or SSH
 configuration is changed by these targets.
 
+The only external-service integration contract currently present is MSSQL;
+it does not establish Redis/MongoDB reliable-queue conformance or L5 crash/recovery
+qualification. Ordinary unit/race tests and generator L2 success are not substitutes
+for the applicable L3–L5 requirements in CONS-04. Missing suites remain evidence
+gaps, not permanent qualification exclusions.
+
 ## Test discovery and evidence
 
 The source targets emit standard Go test JSON while retaining nonzero outcomes.
@@ -78,3 +100,8 @@ add `-tags=integration` to list tagged entries. Listing compiles test binaries b
 does not run their bodies. Output-free examples compile but are not executable
 assertions. Keep behavior-focused tests alongside their owning packages, with
 fixtures in package-local `testdata/` directories.
+
+The generator's consolidated reports default to temporary run directories and allow
+an explicit output root outside both repositories. These development artifacts do
+not by themselves implement durable release evidence or evidence-gated promotion;
+retain exact revisions, scope and original outcomes when referring to prior runs.

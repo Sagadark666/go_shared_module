@@ -4,7 +4,7 @@
 **Revision:** 1.0 consolidation baseline | **Status:** Locked architectural decisions; engineering qualification pending  
 **Scope:** `go_shared_module` and conforming adapters; ANT explicitly excluded.
 
-This node exists to specify backend-independent task-queue behavior. It is distinct from [Redis adapter architecture](redis_queue_architecture.md), which specifies native storage mechanics, and [ecosystem governance](versioned_ecosystem_governance.md), which governs release and consumer adoption. The three documents together are CONS-A. Decision IDs refer to the locked conversation baseline; invariant and qualification IDs remain stable for CONS-B.
+This node exists to specify backend-independent task-queue behavior. It is distinct from [Redis adapter architecture](redis_queue_architecture.md), which specifies native storage mechanics, and ecosystem governance (repository `microservice_template_generator`, `docs/architecture/versioned_ecosystem_governance.md`), which governs release and consumer adoption. The three documents together are CONS-A. Decision IDs refer to the locked conversation baseline; invariant and qualification IDs remain stable for CONS-B.
 
 ## 1. Contract and boundaries
 
@@ -116,7 +116,7 @@ Normative portable invariants (cross-reference Redis document for physical imple
 | Q21–Q26 | Expiry fencing, timing validation, once-only recovery, V accounting, accounting closure, controlled interruption. |
 | Q27–Q30 | Cooperative cancellation, local concurrency containment, shutdown integrity, maintenance progress. |
 
-L3 deterministic behavioral tests; L4 isolated real backend; L5 crash/restart and lifecycle evidence. Generated composition separately qualifies L1–L2 and applicable L3–L5. See existing canonical validation matrix; CONS-B will provide exact scenario mappings. No claims of executed qualification.
+L3 deterministic behavioral tests; L4 isolated real backend; L5 crash/restart and lifecycle evidence. Generated composition separately qualifies L1–L2 and applicable L3–L5. Qualification mappings are defined by CONS-04 in repository `microservice_template_generator`, `docs/validation/go_microservice_generator_validation_matrix.md`; RQ-* aliases are planning identifiers, not implemented runner scenarios. No claims of executed qualification.
 
 ## 10. Supersession and open items
 

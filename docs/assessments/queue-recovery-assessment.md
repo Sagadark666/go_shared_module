@@ -1,5 +1,17 @@
 # Queue delivery, failure, and recovery assessment (A6.1)
 
+> **Historical scope — 2026-11-21 (A6.1):** findings, revisions and evidence below
+> are preserved as originally assessed. Later worker-safety corrections are described
+> in the [current queue guide](../guides/queues.md). Proposed contracts and slices
+> in sections 6–11 are superseded where inconsistent with the
+> [portable contract](../architecture/portable_task_queue_contract.md),
+> [Redis architecture](../architecture/redis_queue_architecture.md) and D05 governance
+> (repository `microservice_template_generator`, `docs/architecture/versioned_ecosystem_governance.md`).
+> In particular, worker-only reclamation, adapter-owned logical IDs, earlier retry
+> accounting and indefinite legacy compatibility are not the approved target.
+> CONS-04 in that repository, `docs/validation/go_microservice_generator_validation_matrix.md`,
+> defines qualification requirements; this assessment supplies no new execution evidence.
+
 ## 1. Executive conclusion
 
 **Assessment date:** 2026-11-21. **Mode:** source investigation and contract modeling; no queue execution, fault injection, or integration tests were performed.
@@ -27,7 +39,7 @@ Assessment validation: both `diff -qr` comparisons above returned exit 0; `git d
 
 ## 2. Current architecture
 
-Source references below use repository-relative paths and line numbers at the revisions above. `S` means shared module; `G` means generator. Generator links traverse to the adjacent checkout.
+Source references below use repository-relative paths and line numbers at the revisions above. `S` means shared module; `G` means generator. Cross-repository generator references identify the repository and source path; interpret them at the recorded generator revision above.
 
 | Ref | Source and function | Verified mechanism |
 |---|---|---|
@@ -41,11 +53,11 @@ Source references below use repository-relative paths and line numbers at the re
 | M3 | S [mongoqueue.go](../../pkg/db/mongoqueue/mongoqueue.go), `processJob` 301–323; `handleSuccess` 325–345 | Synchronous processor gets `max(LockDuration-2s,1s)` timeout. Completion is an update by `_id` only using queue context; errors logged, matched count ignored. |
 | M4 | S [mongoqueue.go](../../pkg/db/mongoqueue/mongoqueue.go), `handleFailure` 347–416 | Increment in memory then persist failure count/error/status/delay. Delay `min(2^retries,60)*BackoffUnit`. Terminal at `Retries>=MaxRetries`. Optional insert into DLQ followed by main delete, not atomic. |
 | M5 | S [mongoqueue.go](../../pkg/db/mongoqueue/mongoqueue.go), `Start` 203–212; `Stop` 216–232; `workerLoop` 238–267 | Configurable goroutine pool, polling sleeps on empty/error; no breaker. Stop cancels and waits up to 30s without forcibly stopping handlers. No processor panic recovery. |
-| G1 | G [queue.go.tmpl](../../../go_template_generator/internal/templates/internal/db/queue.go.tmpl), `InitializeQueue` 21–38 | Startup only calls `Health` (Redis `PING`, R1 file:553–563); no enqueue/dequeue. F02 remains corrected. |
-| G2 | G [worker.go.tmpl](../../../go_template_generator/internal/templates/internal/services/worker.go.tmpl), 14–41; [services.go.tmpl](../../../go_template_generator/internal/templates/internal/services/services.go.tmpl), 119–142 | Generated `Job` lacks `Retryable`; exhaustion callback invokes `RequeueWithLimit(...,4)` anyway and therefore rejects the payload. Processor is an intentional application stub returning nil; no cancellation parameter. Callback effects are separate from job success. |
-| G3 | G [mongoworker.go.tmpl](../../../go_template_generator/internal/templates/internal/services/mongoworker/mongoworker.go.tmpl), 29–91 | Three workers, 5m lease, max failure count 3, 2s polling. Application callbacks wrap the processor and run **before** shared persistence. Unknown job comment says immediate DLQ (119), but returns ordinary error and receives normal retries. |
-| G4 | G [main.go.tmpl](../../../go_template_generator/internal/templates/cmd/main.go.tmpl), 87–99, 205–220, 260–302; [readiness.go.tmpl](../../../go_template_generator/internal/templates/internal/services/readiness.go.tmpl), 11–35 | Readiness uses separate Redis `PING`/Mongo ping, not worker progress, expired claims or queue permissions. Starts workers before serving. Mongo client-close hook precedes worker-stop hook. Shared [server.go](../../pkg/webserver/server.go):74–83 executes hooks in registration order before HTTP draining (A7). |
-| G5 | G [config.go.tmpl](../../../go_template_generator/internal/templates/internal/config/config.go.tmpl), 53–59, 97–102; G2 | Advertised generated worker concurrency/task timeout fields are loaded but not used by `WorkerService.Start`; one goroutine is started. Mongo parameters are separately hardcoded in G3. |
+| G1 | G queue.go.tmpl (repository `microservice_template_generator`, `internal/templates/internal/db/queue.go.tmpl`), `InitializeQueue` 21–38 | Startup only calls `Health` (Redis `PING`, R1 file:553–563); no enqueue/dequeue. F02 remains corrected. |
+| G2 | G worker.go.tmpl (repository `microservice_template_generator`, `internal/templates/internal/services/worker.go.tmpl`), 14–41; services.go.tmpl (repository `microservice_template_generator`, `internal/templates/internal/services/services.go.tmpl`), 119–142 | Generated `Job` lacks `Retryable`; exhaustion callback invokes `RequeueWithLimit(...,4)` anyway and therefore rejects the payload. Processor is an intentional application stub returning nil; no cancellation parameter. Callback effects are separate from job success. |
+| G3 | G mongoworker.go.tmpl (repository `microservice_template_generator`, `internal/templates/internal/services/mongoworker/mongoworker.go.tmpl`), 29–91 | Three workers, 5m lease, max failure count 3, 2s polling. Application callbacks wrap the processor and run **before** shared persistence. Unknown job comment says immediate DLQ (119), but returns ordinary error and receives normal retries. |
+| G4 | G main.go.tmpl (repository `microservice_template_generator`, `internal/templates/cmd/main.go.tmpl`), 87–99, 205–220, 260–302; readiness.go.tmpl (repository `microservice_template_generator`, `internal/templates/internal/services/readiness.go.tmpl`), 11–35 | Readiness uses separate Redis `PING`/Mongo ping, not worker progress, expired claims or queue permissions. Starts workers before serving. Mongo client-close hook precedes worker-stop hook. Shared [server.go](../../pkg/webserver/server.go):74–83 executes hooks in registration order before HTTP draining (A7). |
+| G5 | G config.go.tmpl (repository `microservice_template_generator`, `internal/templates/internal/config/config.go.tmpl`), 53–59, 97–102; G2 | Advertised generated worker concurrency/task timeout fields are loaded but not used by `WorkerService.Start`; one goroutine is started. Mongo parameters are separately hardcoded in G3. |
 
 Existing references [Redis queues](../guides/queues.md) and [MongoDB queue](../guides/mongodb-queue.md) already disclose many limits. This document models failure windows and a proposed recovery contract; it does not replace those API references. Redis is lists, not Streams. MongoDB `WorkerCallbacks` is declared but not configured/invoked by the shared loop; generated wrappers provide separate, pre-persistence callbacks.
 
@@ -176,7 +188,7 @@ Stop old workers before enabling reclamation: old `_id`-only completion can over
 
 ### Generator
 
-G2's non-Retryable Job/callback mismatch needs a local correction consistent with the selected shared retry contract. G3 success callbacks should not claim persisted completion before ack. Existing public generated service methods can remain while routing through additive shared APIs. Do not claim per-job `delay_ms`, `priority`, or payload `retry_count` enforcement: [worker handler](../../../go_template_generator/internal/templates/internal/api/handlers/worker.go.tmpl):257–269 merely embeds these fields; R4 does not schedule from them. Activating new scheduling capabilities is outside the minimum recovery fix.
+G2's non-Retryable Job/callback mismatch needs a local correction consistent with the selected shared retry contract. G3 success callbacks should not claim persisted completion before ack. Existing public generated service methods can remain while routing through additive shared APIs. Do not claim per-job `delay_ms`, `priority`, or payload `retry_count` enforcement: worker handler (repository `microservice_template_generator`, `internal/templates/internal/api/handlers/worker.go.tmpl`):257–269 merely embeds these fields; R4 does not schedule from them. Activating new scheduling capabilities is outside the minimum recovery fix.
 
 A6.2 shared changes require a separate shared-module release, then an explicit generator pin upgrade and generated compatibility qualification. Local replacement tests validate unreleased code only. Current published `v0.2.2` remains the baseline during assessment.
 
@@ -184,11 +196,11 @@ A6.2 shared changes require a separate shared-module release, then an explicit g
 
 ### Existing evidence capabilities (inspected, not executed)
 
-- **C07:** maintained `S1-WORKER`, `S3-DB-WORKER`, `S3-CACHE-WORKER`, `S3-RICH`, `S3-MAX` map Redis generation and L2 checks. [Queue startup regression](../../../go_template_generator/internal/generator/queue_startup_test.go):8–33 inspects generated AST for Health-only initialization. It is a useful non-destructive contract, not an enqueue/delivery test.
+- **C07:** maintained `S1-WORKER`, `S3-DB-WORKER`, `S3-CACHE-WORKER`, `S3-RICH`, `S3-MAX` map Redis generation and L2 checks. Queue startup regression (repository `microservice_template_generator`, `internal/generator/queue_startup_test.go`):8–33 inspects generated AST for Health-only initialization. It is a useful non-destructive contract, not an enqueue/delivery test.
 - **C08:** `S1-MONGO-WORKER`, `S3-MAX`, `S6-LOCAL-MONGO` cover Mongo worker combinations/import modes. `S1-MONGO` tests the connector, not queue behavior.
-- The [generated integration template](../../../go_template_generator/internal/templates/internal/services/mongoworker/mongoworker_test.go.tmpl):1–136 uses explicit `integration` tag, pinned `mongo:7.0.16`, Testcontainers dynamic port, container readiness plus Mongo ping, unique database/collections, cleanup registration, and stop-before-disconnect. It verifies three executions (two failures then success), persisted completion/retries, claimed status/payload, no DLQ, and worker stop in that cooperative case. It directly constructs the shared queue, so does **not** exercise generated MongoWorkerService callback/composition behavior.
-- `make validate-generated-integration-mongo` reuses the maintained runner; [mongo.go](../../../go_template_generator/internal/validation/mongo.go):11–42 selects tagged retry test with race, preserves L2, reports L4 separately and records infrastructure/dependency blockers. Existing runtime/image/readiness failure marker is `MONGO_INFRA_BLOCKED`; genuine behavior failures must remain FAIL.
-- [Mongo contract tests](../../../go_template_generator/internal/generator/mongo_contract_test.go) check tags, no external endpoint fallback, dependency/import consistency and ordinary test isolation. No shared queue/mongoqueue package test files or Redis Testcontainers suite were found. MSSQL Testcontainers exists but provides no queue evidence.
+- The generated integration template (repository `microservice_template_generator`, `internal/templates/internal/services/mongoworker/mongoworker_test.go.tmpl`):1–136 uses explicit `integration` tag, pinned `mongo:7.0.16`, Testcontainers dynamic port, container readiness plus Mongo ping, unique database/collections, cleanup registration, and stop-before-disconnect. It verifies three executions (two failures then success), persisted completion/retries, claimed status/payload, no DLQ, and worker stop in that cooperative case. It directly constructs the shared queue, so does **not** exercise generated MongoWorkerService callback/composition behavior.
+- `make validate-generated-integration-mongo` reuses the maintained runner; mongo.go (repository `microservice_template_generator`, `internal/validation/mongo.go`):11–42 selects tagged retry test with race, preserves L2, reports L4 separately and records infrastructure/dependency blockers. Existing runtime/image/readiness failure marker is `MONGO_INFRA_BLOCKED`; genuine behavior failures must remain FAIL.
+- Mongo contract tests (repository `microservice_template_generator`, `internal/generator/mongo_contract_test.go`) check tags, no external endpoint fallback, dependency/import consistency and ordinary test isolation. No shared queue/mongoqueue package test files or Redis Testcontainers suite were found. MSSQL Testcontainers exists but provides no queue evidence.
 - No crash-after-claim, stale-ack, lost-ack, DLQ-failure, concurrent-reclaim, restart or storage-outage suite currently qualifies C07/C08 L5. No campaign was executed here; historical passing L2 or Mongo retry runs do not establish those contracts.
 
 ### Required executable contracts

@@ -4,7 +4,7 @@
 **Revision:** 1.0 consolidation baseline | **Status:** Locked design; feasibility and qualification pending  
 **Scope:** A6.2.2b, `go_shared_module`; Redis 7.2 minimum protocol baseline.
 
-This node exists to realize the [Portable Task-Queue Contract](portable_task_queue_contract.md) using Redis-native storage and guarded transitions. It is distinct from the portable behavioral contract (what must happen) and [versioned ecosystem governance](versioned_ecosystem_governance.md) (how changes are released and adopted). The portable contract owns policy semantics; this document owns Redis mechanics. ANT is excluded. This is not an implementation contract or a claim of a functioning reliable adapter.
+This node exists to realize the [Portable Task-Queue Contract](portable_task_queue_contract.md) using Redis-native storage and guarded transitions. It is distinct from the portable behavioral contract (what must happen) and versioned ecosystem governance (repository `microservice_template_generator`, `docs/architecture/versioned_ecosystem_governance.md`) (how changes are released and adopted). The portable contract owns policy semantics; this document owns Redis mechanics. ANT is excluded. This is not an implementation contract or a claim of a functioning reliable adapter.
 
 ## 1. Locked Redis decisions
 
@@ -129,7 +129,7 @@ Shared and dedicated Redis deployment profiles require qualified non-evicting st
 | I34–I49 | Implement explicit leases, expiration, authoritative time, recovery and release/interruption; cooperate with worker timing/lifecycle requirements. |
 | I53–I55 | Isolated versioned protocol and explicit capability checks (CONS-03). |
 
-Q01–Q30 apply to Redis; do not redefine them from native counts. L3 deterministic behavioral contracts, L4 isolated real Redis 7.2, L5 process interruption/restart, stale ownership and lifecycle tests. C07 in existing validation matrix covers Redis queue/worker; C06 cache remains distinct. Generated composition is separately qualified. No destructive initialization or testing against user localhost data. Use isolated containers, unique namespaces, bounded waits and cleanup. Retain source revision, Redis/client versions, configuration, test outcomes and evidence paths. No claims of passed gates here.
+Q01–Q30 apply to Redis; do not redefine them from native counts. L3 deterministic behavioral contracts, L4 isolated real Redis 7.2, L5 process interruption/restart, stale ownership and lifecycle tests. C07 in CONS-04 (repository `microservice_template_generator`, `docs/validation/go_microservice_generator_validation_matrix.md`) covers Redis queue/worker; C06 cache remains distinct. Generated composition is separately qualified. No destructive initialization or testing against user localhost data. Use isolated containers, unique namespaces, bounded waits and cleanup. Retain source revision, Redis/client versions, configuration, test outcomes and evidence paths. No claims of passed gates here.
 
 ## 8. Engineering prerequisites and scope exclusions
 
