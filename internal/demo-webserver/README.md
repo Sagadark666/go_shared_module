@@ -1,6 +1,6 @@
 # 🌐 Demo: pkg/webserver
 
-[Project](../../README.md) · [Web server reference](../../docs/web-server.md) · [Program](main.go)
+[Project](../../README.md) · [Web server reference](../../docs/guides/web-server.md) · [Program](main.go)
 
 ## 🎯 Purpose
 

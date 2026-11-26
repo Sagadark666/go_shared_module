@@ -1,6 +1,6 @@
 # 🌐 Web Server and Routing
 
-[Project](../README.md) · [Demo](../internal/demo-webserver/README.md) · [Source](../pkg/webserver/)
+[Project](../../README.md) · [Demo](../../internal/demo-webserver/README.md) · [Source](../../pkg/webserver/)
 
 ## Router and handler contract
 

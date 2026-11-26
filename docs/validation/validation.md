@@ -1,6 +1,6 @@
 # 🧪 Shared-module validation
 
-[Project README](../README.md) · [MSSQL integration](mssql.md)
+[Project README](../../README.md) · [MSSQL integration](../guides/mssql.md)
 
 Run ordinary source validation from this repository:
 
@@ -55,7 +55,7 @@ It uses the established SQL Server Testcontainers fixture, pinned to
 random test credentials, an isolated database, dynamically mapped ports, readiness
 waiting, and cleanup. An accessible Docker-compatible runtime, cached image or
 image-pull access, and sufficient memory for SQL Server are required. See the
-[MSSQL reference](mssql.md) for fixture and resource details.
+[MSSQL reference](../guides/mssql.md) for fixture and resource details.
 
 Requested tests fail explicitly if infrastructure is unavailable; they are never
 silently skipped and never fall back to localhost or a shared database. Diagnose

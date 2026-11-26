@@ -1,6 +1,6 @@
 # 🌐 HTTP Client: Requests, Retries, and Observability
 
-[Project](../README.md) · [Demo](../internal/demo-httpclient/README.md) · [Source](../pkg/httpclient/)
+[Project](../../README.md) · [Demo](../../internal/demo-httpclient/README.md) · [Source](../../pkg/httpclient/)
 
 ## Construction and request contract
 

@@ -1,6 +1,6 @@
 # 🎨 Logging Demo — Formatters and Advanced Usage
 
-[Project](../../README.md) · [Logging reference](../../docs/logging.md) · [Program](main.go)
+[Project](../../README.md) · [Logging reference](../../docs/guides/logging.md) · [Program](main.go)
 
 ## 🎯 What the demo includes
 
@@ -44,7 +44,7 @@ logger.WithFields(map[string]interface{}{"method": "GET", "status": 200}).Info("
 
 Level arguments format messages; they are not key-value fields. `With`/`WithFields`
 preserve inherited metadata without mutating the receiver. Invalid `With` batches
-are rejected predictably; the [reference](../../docs/logging.md#message-and-field-contracts)
+are rejected predictably; the [reference](../../docs/guides/logging.md#message-and-field-contracts)
 owns that policy and concurrency/caller guarantees.
 
 ## 📊 Reading the output
@@ -73,7 +73,7 @@ KUBERNETES_SERVICE_HOST=10.0.0.1 go run ./internal/demo-logging
 ```
 
 For exact override priority, aliases, and automatic detection order, see
-[formatter selection](../../docs/logging.md#formatter-selection). Never invent
+[formatter selection](../../docs/guides/logging.md#formatter-selection). Never invent
 telemetry API keys to trigger a formatter; use an explicit format override.
 Explicit environment choices can take precedence over heuristics.
 

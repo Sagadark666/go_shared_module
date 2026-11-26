@@ -1,6 +1,6 @@
 # 🌐 HTTP Client with Transparent Logging Demo
 
-[Project](../../README.md) · [HTTP client reference](../../docs/http-client.md) · [Logging](../../docs/logging.md)
+[Project](../../README.md) · [HTTP client reference](../../docs/guides/http-client.md) · [Logging](../../docs/guides/logging.md)
 
 ## 🎯 What this demonstrates
 
@@ -48,7 +48,7 @@ export HTTP_SLOW_REQUEST_THRESHOLD=2s
 go run ./internal/demo-httpclient
 ```
 
-The [reference](../../docs/http-client.md#logging-controls) owns the complete
+The [reference](../../docs/guides/http-client.md#logging-controls) owns the complete
 defaults table and retry contract. Enable details locally, keep error/retry
 visibility in production, and choose slow thresholds appropriate to the service.
 Logging has a cost; the demonstration does not establish a zero-overhead guarantee.

@@ -1,6 +1,6 @@
 # 🍃 MongoDB Persistent Queue
 
-[Project](../README.md) · [Source](../pkg/db/mongoqueue/mongoqueue.go) · [Redis queue comparison](queues.md)
+[Project](../../README.md) · [Source](../../pkg/db/mongoqueue/mongoqueue.go) · [Redis queue comparison](queues.md)
 
 This package is a MongoDB-backed job queue, not a general-purpose MongoDB connector.
 It requires an already connected `*mongo.Database`, a processor, and application-owned

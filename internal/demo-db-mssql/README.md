@@ -1,6 +1,6 @@
 # 🗄️ MSSQL Demo — Complete Feature Walkthrough
 
-[Project](../../README.md) · [MSSQL reference](../../docs/mssql.md) · [Logging](../../docs/logging.md) · [Circuit breaker](../../docs/circuit-breaker.md)
+[Project](../../README.md) · [MSSQL reference](../../docs/guides/mssql.md) · [Logging](../../docs/guides/logging.md) · [Circuit breaker](../../docs/guides/circuit-breaker.md)
 
 The [program](main.go) demonstrates named connections, injected loggers,
 per-connection query/slow-query visibility, failure simulation, transactions, and
@@ -63,7 +63,7 @@ timestamps, caller lines, language, and exact field sets can change.
 ## 🔧 Experiments and common problems
 
 For file output, use `logging.NewFileWriter` with an application-owned `Close`;
-see the [writer example](../../docs/logging.md#writers-files-and-hooks).
+see the [writer example](../../docs/guides/logging.md#writers-files-and-hooks).
 For environment-sensitive logging, set `EnableQueryLogging` explicitly and choose
 `SlowQueryThreshold` as a duration. Those fields customize diagnostics, not the
 MSSQL breaker's fixed preset.

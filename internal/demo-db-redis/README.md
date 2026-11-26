@@ -1,6 +1,6 @@
 # ⚡ Redis Demo — Shared Module
 
-[Project](../../README.md) · [Redis reference](../../docs/redis.md) · [Logging](../../docs/logging.md) · [Circuit breaker](../../docs/circuit-breaker.md)
+[Project](../../README.md) · [Redis reference](../../docs/guides/redis.md) · [Logging](../../docs/guides/logging.md) · [Circuit breaker](../../docs/guides/circuit-breaker.md)
 
 ## 📋 Navigation
 
@@ -49,8 +49,8 @@ This working directory matters: the program writes files under `../../logs`.
 `REDIS_PASSWORD` and `REDIS_DB` configure authentication/database where used by
 the demo. Check explicit configuration in `main.go`: a later step may supply
 values rather than inherit every variable. `SERVICE_NAME`, operation/slow-log
-flags, and duration thresholds are documented in the [Redis reference](../../docs/redis.md).
-For all formatter choices, use [logging](../../docs/logging.md#formatter-selection).
+flags, and duration thresholds are documented in the [Redis reference](../../docs/guides/redis.md).
+For all formatter choices, use [logging](../../docs/guides/logging.md#formatter-selection).
 The actual format comparison program is `../demo-logging`, not the obsolete
 `demo-logging-formats` directory.
 
@@ -108,9 +108,9 @@ disposable demo keys when cleaning up after an interrupted run.
 ## 📚 References
 
 - [Redis Go Client Documentation](https://redis.uptrace.dev/)
-- [Redis/cache contracts](../../docs/redis.md)
-- [Logging formats and file ownership](../../docs/logging.md)
-- [Circuit-breaker configuration](../../docs/circuit-breaker.md)
+- [Redis/cache contracts](../../docs/guides/redis.md)
+- [Logging formats and file ownership](../../docs/guides/logging.md)
+- [Circuit-breaker configuration](../../docs/guides/circuit-breaker.md)
 
 ## 📄 Representative Historical Output
 

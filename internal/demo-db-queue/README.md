@@ -1,6 +1,6 @@
 # 🚀 Queue Demo with Integrated Logging
 
-[Project](../../README.md) · [Queue/worker reference](../../docs/queues.md) · [Logging](../../docs/logging.md)
+[Project](../../README.md) · [Queue/worker reference](../../docs/guides/queues.md) · [Logging](../../docs/guides/logging.md)
 
 ## 🎯 Purpose and prerequisites
 
@@ -46,7 +46,7 @@ ENV=production QUEUE_ENABLE_ERROR_LOGGING=true QUEUE_ENABLE_CB_LOGGING=true \
   go run ./internal/demo-db-queue
 ```
 
-See the [reference defaults](../../docs/queues.md#configuration-and-logging)
+See the [reference defaults](../../docs/guides/queues.md#configuration-and-logging)
 for the full settings contract. The demo constructs the Redis client; queue
 configuration alone does not open a connection from environment values.
 

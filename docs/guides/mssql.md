@@ -1,6 +1,6 @@
 # 🗄️ MSSQL: Connections, Transactions, and Diagnostics
 
-[Project and testing](../README.md#testing) · [Runnable demo](../internal/demo-db-mssql/README.md) · [Source](../pkg/db/mssql/)
+[Project and testing](../../README.md#testing) · [Runnable demo](../../internal/demo-db-mssql/README.md) · [Source](../../pkg/db/mssql/)
 
 ## Connection ownership
 
@@ -116,4 +116,4 @@ global-manager metrics. See [circuit-breaker scope](circuit-breaker.md#http-clie
 The manual demo requires a SQL Server instance. Automated tests provision a pinned
 disposable server only when the `integration` build tag is selected. Requirements,
 EULA acceptance, dynamic ports, readiness, cleanup, and commands remain centralized
-in the [project testing guide](../README.md#testing).
+in the [project testing guide](../../README.md#testing).

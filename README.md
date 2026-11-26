@@ -36,7 +36,7 @@ Configuration scope and defaults vary by component; see the reference below.
 - ✅ **Fail Fast**: Quick response when services are down
 - ✅ **Auto Recovery**: Automatic restoration when services recover
 
-[📖 Read the full Circuit Breaker documentation](./docs/circuit-breaker.md)
+[📖 Read the full Circuit Breaker documentation](./docs/guides/circuit-breaker.md)
 
 [🎯 Circuit breaker demo instructions](./internal/demo-circuitbreaker/README.md)
 
@@ -86,15 +86,15 @@ All current references use the canonical module identity
 
 | Component | Technical reference | Runnable demonstration |
 |---|---|---|
-| `pkg/circuitbreaker` | [Circuit breaker](docs/circuit-breaker.md) | [Failure and recovery](internal/demo-circuitbreaker/README.md) |
-| `pkg/db/mssql` | [MSSQL](docs/mssql.md) | [Named connections and transactions](internal/demo-db-mssql/README.md) |
-| `pkg/db/redis` | [Redis and caching](docs/redis.md) | [Global and injected cache](internal/demo-db-redis/README.md) |
-| `pkg/db/queue` | [Redis queues and workers](docs/queues.md) | [Queue operations and logging](internal/demo-db-queue/README.md) |
-| `pkg/httpclient` | [HTTP client](docs/http-client.md) | [Requests and retry diagnostics](internal/demo-httpclient/README.md) |
-| `pkg/logging` | [Logging](docs/logging.md) | [Formatters and advanced usage](internal/demo-logging/README.md) |
-| `pkg/webserver` | [Web server](docs/web-server.md) | [Routes and responses](internal/demo-webserver/README.md) |
-| `pkg/config` | [Configuration](docs/configuration.md) | No standalone demo; loader usage is in the reference |
-| `pkg/db/mongoqueue` | [MongoDB queue](docs/mongodb-queue.md) | No existing standalone demo |
+| `pkg/circuitbreaker` | [Circuit breaker](docs/guides/circuit-breaker.md) | [Failure and recovery](internal/demo-circuitbreaker/README.md) |
+| `pkg/db/mssql` | [MSSQL](docs/guides/mssql.md) | [Named connections and transactions](internal/demo-db-mssql/README.md) |
+| `pkg/db/redis` | [Redis and caching](docs/guides/redis.md) | [Global and injected cache](internal/demo-db-redis/README.md) |
+| `pkg/db/queue` | [Redis queues and workers](docs/guides/queues.md) | [Queue operations and logging](internal/demo-db-queue/README.md) |
+| `pkg/httpclient` | [HTTP client](docs/guides/http-client.md) | [Requests and retry diagnostics](internal/demo-httpclient/README.md) |
+| `pkg/logging` | [Logging](docs/guides/logging.md) | [Formatters and advanced usage](internal/demo-logging/README.md) |
+| `pkg/webserver` | [Web server](docs/guides/web-server.md) | [Routes and responses](internal/demo-webserver/README.md) |
+| `pkg/config` | [Configuration](docs/guides/configuration.md) | No standalone demo; loader usage is in the reference |
+| `pkg/db/mongoqueue` | [MongoDB queue](docs/guides/mongodb-queue.md) | No existing standalone demo |
 | `pkg/db/orchestrator` | [Domain models](pkg/db/orchestrator/models.go) | No standalone demo |
 
 The first nine packages warrant references because their configuration, lifecycle,
@@ -241,7 +241,7 @@ excluded unless the `integration` build tag is explicitly selected.
 
 Run `make validate` for all five source checks with independent outcomes and a
 failing aggregate exit status. `make validate-integration` explicitly runs the
-isolated MSSQL suite with race detection. See the [validation guide](docs/validation.md)
+isolated MSSQL suite with race detection. See the [validation guide](docs/validation/validation.md)
 for reusable targets and generator LOCAL-pipeline integration. Individual commands
 remain available:
 

@@ -1,6 +1,6 @@
 # 🛡️ Demo: Circuit Breaker Package
 
-[Project](../../README.md) · [Complete reference](../../docs/circuit-breaker.md) · [Program](main.go)
+[Project](../../README.md) · [Complete reference](../../docs/guides/circuit-breaker.md) · [Program](main.go)
 
 This demo illustrates failure tolerance through state transitions and recovery.
 Configuration contracts, helper presets, component integration, and troubleshooting
@@ -50,7 +50,7 @@ go run ./internal/demo-circuitbreaker
 
 These variables affect manager-created breakers, not every component-local
 breaker. Direct `New`/HTTP examples use explicit Go configurations. Use the
-[configuration-scope notes](../../docs/circuit-breaker.md#http-client-configuration)
+[configuration-scope notes](../../docs/guides/circuit-breaker.md#http-client-configuration)
 before adapting an environment example. The manager is first used before the
 environment demonstration, so launch a new process to test new manager defaults.
 

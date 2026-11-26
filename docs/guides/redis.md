@@ -1,6 +1,6 @@
 # ⚡ Redis and Caching
 
-[Project](../README.md) · [Demo](../internal/demo-db-redis/README.md) · [Source](../pkg/db/redis/)
+[Project](../../README.md) · [Demo](../../internal/demo-db-redis/README.md) · [Source](../../pkg/db/redis/)
 
 ## Two ownership models
 
@@ -110,6 +110,6 @@ the [circuit-breaker reference](circuit-breaker.md).
   appropriate `SlowOperationThreshold`; a warning threshold is not a timeout.
 - Cleanup: close the global connection or the independently owned `cache.Client`.
 
-The [demo](../internal/demo-db-redis/README.md) covers migration from global calls,
+The [demo](../../internal/demo-db-redis/README.md) covers migration from global calls,
 dedicated service logging, validation-cache operations, failure observations, and
 optional interactive monitoring.

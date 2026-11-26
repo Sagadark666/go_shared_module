@@ -4,7 +4,7 @@
 
 This is the cross-component library reference for configuration, usage, monitoring,
 and troubleshooting. Runnable examples are documented separately in the
-[circuit breaker demo](../internal/demo-circuitbreaker/README.md).
+[circuit breaker demo](../../internal/demo-circuitbreaker/README.md).
 
 Circuit breaker integration is available in:
 

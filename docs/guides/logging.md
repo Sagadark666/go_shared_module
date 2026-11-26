@@ -1,6 +1,6 @@
 # 🎨 Logging: Messages, Fields, Formatters, and Outputs
 
-[Project](../README.md) · [Demo](../internal/demo-logging/README.md) · [Source](../pkg/logging/)
+[Project](../../README.md) · [Demo](../../internal/demo-logging/README.md) · [Source](../../pkg/logging/)
 
 ## Message and field contracts
 

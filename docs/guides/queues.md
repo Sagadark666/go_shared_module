@@ -1,6 +1,6 @@
 # 🚀 Redis Queues and Workers
 
-[Project](../README.md) · [Demo](../internal/demo-db-queue/README.md) · [Source](../pkg/db/queue/)
+[Project](../../README.md) · [Demo](../../internal/demo-db-queue/README.md) · [Source](../../pkg/db/queue/)
 
 ## Queue and client ownership
 

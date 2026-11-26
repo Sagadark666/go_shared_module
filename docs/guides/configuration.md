@@ -1,6 +1,6 @@
 # ⚙️ Configuration Loading and Environment Contracts
 
-[Project](../README.md) · [Source](../pkg/config/)
+[Project](../../README.md) · [Source](../../pkg/config/)
 
 ## Loader ownership and precedence
 
@@ -62,8 +62,8 @@ working features. Configure the process before loading.
 | External APIs | `ORCH_URL`, `ORCH_PORT`, `ORCH_API`, `CATALOG_URL`, `DOCUMENT_URI`, `DOCUMENT_PORT`, `REGISTRADURIA_URI`, `REGISTRADURIA_PORT`, `SIT_API`, `SIT_PORT` | Historical environment-specific defaults; override deliberately |
 | MongoDB | `MONGODB_HOST`, `MONGODB_PORT`, `MONGODB_USER`, `MONGODB_PASSWORD`, `MONGODB_DATABASE`, `MONGODB_POOL_SIZE`, `MONGODB_CONNECT_TIMEOUT`, `MONGODB_MAX_RETRIES`, `MONGODB_LOGGING_ENABLE` | No MongoDB connector is initialized by this loader |
 
-See [types.go](../pkg/config/types.go) for the full exported nested data model and
-[load.go](../pkg/config/load.go) for exact current defaults and conversions. Those
+See [types.go](../../pkg/config/types.go) for the full exported nested data model and
+[load.go](../../pkg/config/load.go) for exact current defaults and conversions. Those
 defaults are compatibility values, not production recommendations. In particular,
 the SQL fallback password and historical external API addresses are unsuitable
 deployment defaults; explicitly override them.
