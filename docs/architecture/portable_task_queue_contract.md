@@ -45,6 +45,17 @@ Stable states: Ready, Reserved (unauthorized or authorized), Delayed, Completed 
 
 Outcome categories: confirmed success; confirmed rejection (including capacity or unsupported capability); ownership lost; temporary unavailable only where no commit is known; indeterminate where a mutation may have committed. Never blindly retry a potentially committed submission; reconcile from authoritative evidence. Repeated dispositions cannot duplicate transitions or counters. A matching completion receipt can confirm a repeated acknowledgement of the same finalized delivery. Missing/expired evidence is not proof of rejection or success. No handler invocation after ambiguous authorization until confirmed and ownership remains valid; local engine prevents duplicate invocation for the same authorization. Fencing protects queue transitions, not external side effects.
 
+Transport outcome, authoritative backend mutation and a valid portable transition
+are distinct. A transport error does not prove non-execution; successful decoding
+does not establish protocol validity. Confirmed rejection requires evidence that
+the applicable mutation did not commit; temporary unavailability is appropriate
+only when non-commit is established. A potentially committed mutation remains
+indeterminate pending applicable authoritative reconciliation. Protocol/integrity
+failures are distinct from handler execution failures. Unknown or incomplete
+outcomes do not justify F or any other portable counter increment without
+authoritative evidence. The outcome categories above are unchanged; exact result
+interfaces and timing/classification rules remain W1-E01/W1-E02 engineering.
+
 ## 4. Persistent accounting (D03; D04.12; PBC-EXT02/03)
 
 | Counter | Increment boundary | Default |
@@ -91,6 +102,12 @@ Deployment settings (not per-job): concurrency, maintenance cadence/batch/assign
 ## 7. Worker lifecycle
 
 Acquire local execution capacity before admitting work where possible. Stop admission before shutdown drain/cancel; reconcile in-flight reservations and authorizations. Immediate mode cancels active handlers; graceful mode drains within bounded grace then cancels. Separate handler and finalization contexts; finalization is still bounded by ownership and shutdown. A cooperative handler may return success while ownership valid; record success or an independent failure normally. A handler stopped by shutdown may be rescheduled via controlled interruption, retaining E. Unauthorized reservations use voluntary release. Nonterminating handlers retain their occupied local slots until actual return; do not detach and replace them. On detected ownership loss cancel context and prohibit further worker disposition. Local cancellation cannot prevent all concurrent external side effects. Report deadline-exceeded/incomplete shutdown honestly; only report fully stopped when local executions have returned. Client closure ordering belongs to A7. Optional subprocess isolation deferred.
+
+A confirmed reservation received after admission cancellation must not automatically
+start a new handler invocation. Retain and reconcile its authoritative outcome
+under the applicable reservation/release/interruption rules; cancellation is not
+proof that the reservation did not commit. This clarification introduces no new
+counter, result type or temporal formula.
 
 ## 8. Invariant reference index
 
